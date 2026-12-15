@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+}
+
+:root {
+  color-scheme: light dark;
+  --background: #fafafa;
+  --surface: #fff;
+  --foreground: #18181b;
+  --muted-foreground: #52525b;
+  --border: #e4e4e7;
+  --primary: #2563eb;
+  --primary-foreground: #fff;
+  --primary-hover: #1d4ed8;
+  --primary-active: #1e40af;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #121214;
+    --surface: #1b1b1f;
+    --foreground: #f4f4f5;
+    --muted-foreground: #a1a1aa;
+    --border: #303036;
+    --primary: #60a5fa;
+    --primary-foreground: #101828;
+    --primary-hover: #93c5fd;
+    --primary-active: #5098f5;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background;
+  }
+
+  #root {
+    @apply text-sm text-foreground;
+    font-family: system-ui, "Segoe UI", sans-serif;
+  }
+}
