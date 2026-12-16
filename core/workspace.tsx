@@ -1,8 +1,10 @@
 import { createContext, useContext, useState } from 'react'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import type { DecodedJwt } from '../tools/developer/jwt-decoder/jwt'
 
-type ToolWorkspaces = {
+export type ToolWorkspaces = {
   'json-formatter': { input: string; output: string }
+  'jwt-decoder': { input: string; decoded?: DecodedJwt }
 }
 
 type Workspaces = Partial<ToolWorkspaces>

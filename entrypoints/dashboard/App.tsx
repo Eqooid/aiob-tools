@@ -37,7 +37,7 @@ function Catalog() {
         <a
           key={tool.id}
           href={toolHash(tool.id)}
-          className="flex items-center gap-3 border-y px-2 py-3 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex items-center gap-3 border-b px-2 py-3 first-of-type:border-t hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
         >
           <tool.icon size={20} className="text-primary" aria-hidden="true" />
           <span className="flex-1 font-medium">

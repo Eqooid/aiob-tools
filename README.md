@@ -2,7 +2,19 @@
 
 All-in-One Browser Tools is a local-first extension for Google Chrome and Microsoft Edge.
 
-Version 0.1.0 is in development. The toolbar popup opens an independent dashboard in a new tab. Both pages follow the system color scheme. JSON Formatter is the first available tool.
+Version 0.1.0 is in development. The popup launches JSON Formatter and JWT Decoder in dashboard tabs. Both pages follow the system color scheme.
+
+## JWT Decoder
+
+**Signature not verified. Decoded claims are untrusted and must never be used for authorization.**
+
+Choose **JWT Decoder** or open `dashboard.html#tool/jwt-decoder`. Paste one compact token, optionally prefixed with `Bearer `, and select **Decode**. The tool displays the protected header and claims as formatted JSON and the signature as encoded text. **Copy Header** and **Copy Payload** write only the selected output to the clipboard. If copying is blocked, select the text manually.
+
+The decoder expects three unpadded Base64URL segments, UTF-8 JSON objects and a declared algorithm. It rejects duplicate top-level names. Tokens declaring `alg: none` require an empty signature and show an unsecured-token warning. The tool does not check cryptographic signatures, retrieve keys, decrypt JWE, or support nested tokens, critical extensions or detached and unencoded payloads.
+
+Registered claims are optional. Time comparisons use Unix seconds and the dashboard clock at the displayed UTC evaluation time. **Decode** again to refresh them. Dates show local and UTC time at millisecond resolution. The formatted JSON preserves original number tokens, while time comparisons use JavaScript numbers.
+
+Processing stays in the current tab. The original input and last result survive tool navigation independently of JSON Formatter. Editing removes the previous result. Confirm **Clear** to reset this tool, or reload or close the tab to discard all drafts. The app does not persist tokens, send them anywhere or clear the system clipboard. Large inputs may pause editing. Decode accepts up to 4,194,304 input characters and shares the JSON indentation limit below.
 
 ## JSON Formatter
 
@@ -32,7 +44,7 @@ Installation generates WXT types in `.wxt/`. Keep the development server running
 | Command | Result |
 | --- | --- |
 | `pnpm typecheck` | Regenerates WXT types and runs strict TypeScript checks |
-| `pnpm test` | Runs Vitest once for JSON processing, workspaces, dashboard navigation and tool discovery |
+| `pnpm test` | Runs Vitest once for JSON and JWT processing, workspaces, dashboard navigation and tool discovery |
 | `pnpm build` | Builds the unpacked Manifest V3 extension in `.output/chrome-mv3/` |
 | `pnpm zip` | Builds and packages `.output/aiob-tools-0.1.0-chrome.zip` |
 
@@ -48,7 +60,8 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 
 ## Project layout
 
-- `tools/developer/json-formatter/` contains the tool definition, React editor, processing functions and tests.
+- `tools/developer/` contains JSON Formatter and JWT Decoder, their definitions, lazy React components and tests.
+- `lib/json.ts` contains shared token-preserving JSON processing and object inspection.
 - `core/dashboard.ts` maps dashboard tool IDs to URL fragments and resolves them through the registry.
 - `core/registry/` contains tool metadata types, the registration list, discovery functions and tests.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.

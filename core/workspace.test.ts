@@ -1,7 +1,23 @@
 import { expect, it } from 'vitest'
-import { updateWorkspace } from './workspace'
+import { updateWorkspace, type ToolWorkspaces } from './workspace'
+import { decodeJwt } from '../tools/developer/jwt-decoder/jwt'
 
 const empty = { input: '', output: '' }
+
+it('isolates JWT edits and resets from the JSON workspace in both directions', () => {
+  const input = 'eyJhbGciOiJub25lIn0.e30.'
+  const result = decodeJwt(input, 0)
+  if (!result.ok) throw new Error('Invalid test fixture')
+  const jwt = { input, decoded: result.decoded }
+  const json = { input: 'true', output: 'true' }
+  const drafts: Partial<ToolWorkspaces> = { 'jwt-decoder': jwt, 'json-formatter': json }
+  const edited = updateWorkspace(drafts, 'jwt-decoder', { input: '' }, { input: 'draft' })
+  expect(edited['jwt-decoder']?.decoded).toBeUndefined()
+  expect(edited['json-formatter']).toBe(json)
+  const cleared = updateWorkspace(drafts, 'jwt-decoder', { input: '' }, { input: '' })
+  expect(cleared['json-formatter']).toBe(json)
+  expect(updateWorkspace(drafts, 'json-formatter', empty, empty)['jwt-decoder']).toBe(jwt)
+})
 type Editor = typeof empty
 type Drafts = Partial<Record<'first' | 'second', Editor>>
 

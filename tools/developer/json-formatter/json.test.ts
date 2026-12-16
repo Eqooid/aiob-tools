@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { formatJson, minifyJson, validateJson } from './json'
+import { formatJson, minifyJson, validateJson } from '../../../lib/json'
 
 it.each([
   ['{"a":1}', '{\n  "a": 1\n}'],

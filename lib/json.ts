@@ -22,11 +22,9 @@ export function validateJson(input: string): { ok: true } | Failure {
 }
 
 // Copy entire tokens from the validated source, including original number and string spellings.
-function render(input: string, pretty: boolean): Result {
-  const validation = validateJson(input)
-  if (!validation.ok) return validation
-
+function renderValidated(input: string, pretty: boolean, expectedMembers?: number): Result {
   const parts: string[] = []
+  let members = 0
   let depth = 0
   let previous = ''
   let indentationSize = 0
@@ -47,6 +45,7 @@ function render(input: string, pretty: boolean): Result {
     }
 
     if (pretty) {
+      if (depth === 1 && char === ':') members++
       const closing = char === '}' || char === ']'
       const opened = previous === '{' || previous === '['
       if (closing) depth--
@@ -68,13 +67,38 @@ function render(input: string, pretty: boolean): Result {
     previous = char
   }
 
+  // JSON.parse collapses duplicate keys, including equivalent escaped names.
+  if (expectedMembers !== undefined && members !== expectedMembers) {
+    return { ok: false, error: 'Duplicate top-level names.' }
+  }
   return { ok: true, output: parts.join('') }
 }
 
 export function formatJson(input: string) {
-  return render(input, true)
+  const validation = validateJson(input)
+  return validation.ok ? renderValidated(input, true) : validation
 }
 
 export function minifyJson(input: string) {
-  return render(input, false)
+  const validation = validateJson(input)
+  return validation.ok ? renderValidated(input, false) : validation
+}
+
+export function inspectJsonObject(input: string): Failure | {
+  ok: true
+  output: string
+  value: Record<string, unknown>
+} {
+  let value: unknown
+  try {
+    value = JSON.parse(input)
+  } catch {
+    return { ok: false, error: 'Invalid JSON.' }
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ok: false, error: 'Expected a JSON object.' }
+  }
+  const formatted = renderValidated(input, true, Object.keys(value).length)
+  if (!formatted.ok) return formatted
+  return { ...formatted, value: value as Record<string, unknown> }
 }

@@ -2,7 +2,7 @@ import { CheckCircle2, Copy, ListTree, Minimize2, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useToolWorkspace } from '@/core/workspace'
-import { formatJson, minifyJson, validateJson } from './json'
+import { formatJson, minifyJson, validateJson } from '@/lib/json'
 
 const editor = 'min-h-64 w-full flex-1 resize-none bg-surface p-4 font-mono text-[13px] leading-5 placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
 const heading = 'flex h-11 items-center justify-between border-b px-4 text-[13px] font-semibold'

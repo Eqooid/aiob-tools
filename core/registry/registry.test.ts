@@ -41,6 +41,23 @@ const decoder: ToolDefinition = {
 const tools = [formatter, tabs, decoder]
 const registry = createToolRegistry(tools)
 
+it('registers JWT Decoder for dashboard execution and discovery', () => {
+  const tool = toolRegistry.getToolById('jwt-decoder')
+  expect(tool).toMatchObject({
+    id: 'jwt-decoder',
+    name: 'JWT Decoder',
+    category: 'developer',
+    interfaces: ['dashboard'],
+    icon: KeyRound,
+    loadComponent: expect.any(Function),
+  })
+  expect(toolRegistry.getToolsByCategory('developer')).toContain(tool)
+  expect(toolRegistry.getToolsByInterface('dashboard')).toContain(tool)
+  for (const query of ['JWT Decoder', 'Bearer', 'claims', 'JSON web token']) {
+    expect(toolRegistry.searchTools(query)).toContain(tool)
+  }
+})
+
 it('registers JSON Formatter for dashboard execution', () => {
   const tool = toolRegistry.getToolById('json-formatter')
   expect(tool).toMatchObject({
