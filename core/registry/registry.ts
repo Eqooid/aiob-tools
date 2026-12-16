@@ -1,0 +1,45 @@
+import type { ToolCategory, ToolDefinition, ToolInterface } from './types'
+
+export function createToolRegistry(definitions: readonly ToolDefinition[]) {
+  const tools = Object.freeze([...definitions])
+  const ids = new Set<string>()
+
+  for (const { id } of tools) {
+    if (ids.has(id)) {
+      throw new Error(`Duplicate tool ID: ${id}`)
+    }
+    ids.add(id)
+  }
+
+  return {
+    getAllTools(): readonly ToolDefinition[] {
+      return tools
+    },
+
+    getToolById(id: string) {
+      return tools.find(tool => tool.id === id)
+    },
+
+    getToolsByCategory(category: ToolCategory): readonly ToolDefinition[] {
+      return tools.filter(tool => tool.category === category)
+    },
+
+    getToolsByInterface(target: ToolInterface): readonly ToolDefinition[] {
+      return tools.filter(tool => tool.interfaces.includes(target))
+    },
+
+    searchTools(query: string): readonly ToolDefinition[] {
+      const term = query.trim().toLowerCase()
+      if (!term) return tools
+
+      return tools.filter(tool =>
+        tool.name.toLowerCase().includes(term) ||
+        tool.keywords.some(keyword => keyword.toLowerCase().includes(term)),
+      )
+    },
+  }
+}
+
+const registeredTools: readonly ToolDefinition[] = []
+
+export const toolRegistry = createToolRegistry(registeredTools)

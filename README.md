@@ -20,7 +20,7 @@ Installation generates WXT types in `.wxt/`. Keep the development server running
 | Command | Result |
 | --- | --- |
 | `pnpm typecheck` | Regenerates WXT types and runs strict TypeScript checks |
-| `pnpm test` | Runs Vitest once for dashboard navigation and error propagation |
+| `pnpm test` | Runs Vitest once for dashboard navigation and tool discovery |
 | `pnpm build` | Builds the unpacked Manifest V3 extension in `.output/chrome-mv3/` |
 | `pnpm zip` | Builds and packages `.output/aiob-tools-0.1.0-chrome.zip` |
 
@@ -36,12 +36,47 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 
 ## Project layout
 
+- `core/registry/` contains tool metadata types, the registration list, discovery functions and tests.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
 - `components/` contains the shared identity and a customized shadcn/ui Button. `components.json` configures aliases and `lib/utils.ts` merges classes.
 - `assets/styles/globals.css` defines shared Tailwind CSS v4 tokens and system themes.
 - `public/icon/` contains local PNG icons.
 - `wxt.config.ts` configures WXT, React, Vite, Tailwind and Manifest V3. Both pages use Lucide React icons.
+
+## Tool registry
+
+The production `toolRegistry` in `core/registry/registry.ts` is empty. It reads an explicit list of tools defined in source code. Each `ToolDefinition` in `types.ts` has a stable kebab-case ID, display name, description, category, Lucide icon reference, keywords and supported interfaces. All fields are readonly.
+
+- Categories include `developer`, `browser`, `inspector`, `network`, `content`, `media`, `productivity` and `ai`.
+- Interfaces include `popup`, `dashboard` and `sidepanel`. The last is a metadata value only.
+
+Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(target)` on `toolRegistry` to list tools in registration order. `getToolById(id)` matches an exact, case-sensitive ID and returns `undefined` when absent.
+
+`searchTools(query)` trims the query and matches case-insensitive substrings in names and keywords. Blank queries return all tools. Each match appears once in registration order.
+
+### Future registration example
+
+JSON Formatter is illustrative only. When a tool is implemented, export its metadata from the tool module, then import it into `registry.ts` and add it to `registeredTools`. Registry creation throws an error naming the conflicting ID if two tools share one.
+
+```ts
+// Future tool module
+import { Braces } from 'lucide-react'
+import type { ToolDefinition } from '@/core/registry/types'
+
+export const jsonFormatter = {
+  id: 'json-formatter',
+  name: 'JSON Formatter',
+  description: 'Format and minify JSON.',
+  category: 'developer',
+  icon: Braces,
+  keywords: ['minify'],
+  interfaces: ['dashboard'],
+} satisfies ToolDefinition
+
+// In registry.ts after importing the definition
+const registeredTools: readonly ToolDefinition[] = [jsonFormatter]
+```
 
 ## Privacy and limitations
 
