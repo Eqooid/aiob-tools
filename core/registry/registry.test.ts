@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { createToolRegistry, toolRegistry } from './registry'
 import type { ToolDefinition } from './types'
 
+const loadComponent = async () => ({ default: () => null })
+
 const formatter: ToolDefinition = {
   id: 'json-formatter',
   name: 'JSON Formatter',
   description: 'Indent structured data.',
   category: 'developer',
   icon: Braces,
+  loadComponent,
   keywords: ['json', 'format', 'Minify'],
   interfaces: ['dashboard'],
 }
@@ -19,6 +22,7 @@ const tabs: ToolDefinition = {
   description: 'List open tabs.',
   category: 'browser',
   icon: Globe,
+  loadComponent,
   keywords: [],
   interfaces: ['popup'],
 }
@@ -29,6 +33,7 @@ const decoder: ToolDefinition = {
   description: 'Read token claims.',
   category: 'developer',
   icon: KeyRound,
+  loadComponent,
   keywords: ['token', 'json'],
   interfaces: ['popup', 'dashboard'],
 }
@@ -36,8 +41,23 @@ const decoder: ToolDefinition = {
 const tools = [formatter, tabs, decoder]
 const registry = createToolRegistry(tools)
 
-it('has no production tools in T02', () => {
-  expect(toolRegistry.getAllTools()).toEqual([])
+it('registers JSON Formatter for dashboard execution', () => {
+  const tool = toolRegistry.getToolById('json-formatter')
+  expect(tool).toMatchObject({
+    id: 'json-formatter',
+    name: 'JSON Formatter',
+    description: 'Format, minify, and validate JSON.',
+    category: 'developer',
+    icon: Braces,
+    interfaces: ['dashboard'],
+    loadComponent: expect.any(Function),
+  })
+  expect(toolRegistry.getToolsByCategory('developer')).toContain(tool)
+  expect(toolRegistry.getToolsByInterface('dashboard')).toContain(tool)
+})
+
+it.each(['JSON Formatter', 'beautify', 'pretty print'])('discovers JSON Formatter via %s', query => {
+  expect(toolRegistry.searchTools(query)).toContain(toolRegistry.getToolById('json-formatter'))
 })
 
 describe('registration and lookup', () => {

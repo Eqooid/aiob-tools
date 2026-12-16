@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
 
 export type ToolCategory =
   | 'developer'
@@ -20,4 +21,5 @@ export interface ToolDefinition {
   readonly icon: LucideIcon
   readonly keywords: readonly string[]
   readonly interfaces: readonly ToolInterface[]
+  readonly loadComponent: () => Promise<{ default: ComponentType }>
 }

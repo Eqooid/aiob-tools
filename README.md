@@ -2,7 +2,17 @@
 
 All-in-One Browser Tools is a local-first extension for Google Chrome and Microsoft Edge.
 
-Version 0.1.0 is in development. The toolbar popup opens an independent dashboard in a new tab. Both pages follow the system color scheme. No utilities are available yet.
+Version 0.1.0 is in development. The toolbar popup opens an independent dashboard in a new tab. Both pages follow the system color scheme. JSON Formatter is the first available tool.
+
+## JSON Formatter
+
+Choose **JSON Formatter** in the popup to open `dashboard.html#tool/json-formatter` directly. **Open Dashboard** opens the catalog at `dashboard.html`. Use **All tools** or browser history to navigate. Refreshing a tool URL reopens that tool with an empty workspace.
+
+Paste strict JSON into Input. **Format** adds two-space indentation, **Minify** removes insignificant whitespace and **Validate** checks syntax without replacing existing output. All three accept top-level primitives. The formatter uses native parsing for validation and rewrites whitespace in the original text, preserving numeric precision, escape sequences, member order and duplicate keys.
+
+**Copy Output** writes to the system clipboard only on request. If the browser denies access, select and copy the output manually. **Clear** asks before discarding input. Edits invalidate previous output. Processing stays local and nothing is saved between tool visits.
+
+Large documents can briefly block editing. Formatting stops if indentation alone would exceed 16 Mi characters. Error locations depend on the browser. Comments, trailing commas and JSON5 are unsupported.
 
 ## Setup
 
@@ -20,7 +30,7 @@ Installation generates WXT types in `.wxt/`. Keep the development server running
 | Command | Result |
 | --- | --- |
 | `pnpm typecheck` | Regenerates WXT types and runs strict TypeScript checks |
-| `pnpm test` | Runs Vitest once for dashboard navigation and tool discovery |
+| `pnpm test` | Runs Vitest once for JSON processing, dashboard navigation and tool discovery |
 | `pnpm build` | Builds the unpacked Manifest V3 extension in `.output/chrome-mv3/` |
 | `pnpm zip` | Builds and packages `.output/aiob-tools-0.1.0-chrome.zip` |
 
@@ -36,6 +46,8 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 
 ## Project layout
 
+- `tools/developer/json-formatter/` contains the tool definition, React editor, processing functions and tests.
+- `core/dashboard.ts` maps dashboard tool IDs to URL fragments and resolves them through the registry.
 - `core/registry/` contains tool metadata types, the registration list, discovery functions and tests.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
@@ -46,7 +58,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 
 ## Tool registry
 
-The production `toolRegistry` in `core/registry/registry.ts` is empty. It reads an explicit list of tools defined in source code. Each `ToolDefinition` in `types.ts` has a stable kebab-case ID, display name, description, category, Lucide icon reference, keywords and supported interfaces. All fields are readonly.
+The production `toolRegistry` in `core/registry/registry.ts` reads an explicit list of tools defined in source code. Each `ToolDefinition` in `types.ts` has a stable kebab-case ID, display name, description, category, Lucide icon reference, keywords, supported execution interfaces and a typed `loadComponent` function. All fields are readonly.
 
 - Categories include `developer`, `browser`, `inspector`, `network`, `content`, `media`, `productivity` and `ai`.
 - Interfaces include `popup`, `dashboard` and `sidepanel`. The last is a metadata value only.
@@ -55,28 +67,11 @@ Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(targ
 
 `searchTools(query)` trims the query and matches case-insensitive substrings in names and keywords. Blank queries return all tools. Each match appears once in registration order.
 
-### Future registration example
+### Adding a tool
 
-JSON Formatter is illustrative only. When a tool is implemented, export its metadata from the tool module, then import it into `registry.ts` and add it to `registeredTools`. Registry creation throws an error naming the conflicting ID if two tools share one.
+Follow [JSON Formatter's definition](tools/developer/json-formatter/definition.ts). Export metadata with `satisfies ToolDefinition` and a literal loader such as `loadComponent: () => import('./JsonFormatter')`. The component module must export its React component as default. Import the definition into `registry.ts` and add it to `registeredTools`. Duplicate IDs fail at registry creation.
 
-```ts
-// Future tool module
-import { Braces } from 'lucide-react'
-import type { ToolDefinition } from '@/core/registry/types'
-
-export const jsonFormatter = {
-  id: 'json-formatter',
-  name: 'JSON Formatter',
-  description: 'Format and minify JSON.',
-  category: 'developer',
-  icon: Braces,
-  keywords: ['minify'],
-  interfaces: ['dashboard'],
-} satisfies ToolDefinition
-
-// In registry.ts after importing the definition
-const registeredTools: readonly ToolDefinition[] = [jsonFormatter]
-```
+The popup lists dashboard tools as launch targets. Only the dashboard renders them, using React lazy loading and Suspense. Hash values select registered IDs and never supply import paths.
 
 ## Privacy and limitations
 

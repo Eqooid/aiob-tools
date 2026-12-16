@@ -1,3 +1,4 @@
+import { jsonFormatter } from '../../tools/developer/json-formatter/definition'
 import type { ToolCategory, ToolDefinition, ToolInterface } from './types'
 
 export function createToolRegistry(definitions: readonly ToolDefinition[]) {
@@ -40,6 +41,6 @@ export function createToolRegistry(definitions: readonly ToolDefinition[]) {
   }
 }
 
-const registeredTools: readonly ToolDefinition[] = []
+const registeredTools: readonly ToolDefinition[] = [jsonFormatter]
 
 export const toolRegistry = createToolRegistry(registeredTools)

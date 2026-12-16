@@ -10,6 +10,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
+  --color-error: var(--error);
+  --color-success: var(--success);
 }
 
 :root {
@@ -23,6 +25,8 @@
   --primary-foreground: #fff;
   --primary-hover: #1d4ed8;
   --primary-active: #1e40af;
+  --error: #b42318;
+  --success: #157044;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +40,8 @@
     --primary-foreground: #101828;
     --primary-hover: #93c5fd;
     --primary-active: #5098f5;
+    --error: #fda29b;
+    --success: #75dba6;
   }
 }
 
