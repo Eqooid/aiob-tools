@@ -1,6 +1,7 @@
 import { CheckCircle2, Copy, ListTree, Minimize2, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useToolWorkspace } from '@/core/workspace'
 import { formatJson, minifyJson, validateJson } from './json'
 
 const editor = 'min-h-64 w-full flex-1 resize-none bg-surface p-4 font-mono text-[13px] leading-5 placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
@@ -8,15 +9,13 @@ const heading = 'flex h-11 items-center justify-between border-b px-4 text-[13px
 
 export default function JsonFormatter() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const [input, setInput] = useState('')
-  const [output, setOutput] = useState('')
+  const [{ input, output }, setWorkspace] = useToolWorkspace('json-formatter', { input: '', output: '' })
   const [feedback, setFeedback] = useState<{ message: string; error: boolean }>()
   const revision = useRef(0)
 
   function edit(value: string) {
     revision.current++
-    setInput(value)
-    setOutput('')
+    setWorkspace({ input: value, output: '' })
     setFeedback(undefined)
   }
 
@@ -27,11 +26,11 @@ export default function JsonFormatter() {
       : action === 'Format' ? formatJson(input) : minifyJson(input)
 
     if (!result.ok) {
-      setOutput('')
+      setWorkspace(current => ({ ...current, output: '' }))
       setFeedback({ message: result.error, error: true })
       return
     }
-    setOutput(result.output)
+    if (action !== 'Validate') setWorkspace(current => ({ ...current, output: result.output }))
     const messages = { Format: 'JSON formatted', Minify: 'JSON minified', Validate: 'Valid JSON' }
     setFeedback({ message: messages[action], error: false })
   }

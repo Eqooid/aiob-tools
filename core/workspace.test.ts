@@ -1,0 +1,60 @@
+import { expect, it } from 'vitest'
+import { updateWorkspace } from './workspace'
+
+const empty = { input: '', output: '' }
+type Editor = typeof empty
+type Drafts = Partial<Record<'first' | 'second', Editor>>
+
+it('starts a new workspace with empty editors only when updated', () => {
+  const before: Drafts = {}
+  const after = updateWorkspace(before, 'first', empty, current => {
+    expect(current).toEqual({ input: '', output: '' })
+    return { ...current, input: '1' }
+  })
+  expect(before.first).toBeUndefined()
+  expect(after.first).toEqual({ input: '1', output: '' })
+  expect(after.second).toBeUndefined()
+})
+
+it.each(['  {\n\t"hello": "สวัสดี 🌍"\n}  ', '{"x":"\\u0061"}', '9007199254740993', '{"partial": '])(
+  'keeps draft %j exact across successive updates',
+  input => {
+    const before: Drafts = {}
+    const edited = updateWorkspace(before, 'first', empty, { input, output: '' })
+    const processed = updateWorkspace(edited, 'first', empty, current => ({
+      ...current, output: current.input,
+    }))
+    expect(processed.first).toEqual({ input, output: input })
+    expect(edited.first).toEqual({ input, output: '' })
+  },
+)
+
+it('applies rapid functional edits to the latest draft and invalidates old output', () => {
+  let drafts: Drafts = { first: { input: '1', output: '1' } }
+  for (const digit of '234') {
+    drafts = updateWorkspace(drafts, 'first', empty, current => ({
+      input: current.input + digit, output: '',
+    }))
+  }
+  expect(drafts.first).toEqual({ input: '1234', output: '' })
+})
+
+it('isolates tool IDs and resets only the selected workspace', () => {
+  const other = { input: '[1]', output: '[\n  1\n]' }
+  const drafts: Drafts = { second: other }
+  const updated = updateWorkspace(drafts, 'first', empty, { input: 'true', output: 'true' })
+  expect(updated.second).toBe(other)
+  const cleared = updateWorkspace(updated, 'first', empty, empty)
+  expect(cleared.first).toEqual(empty)
+  expect(cleared.second).toBe(other)
+  expect(updateWorkspace(cleared, 'first', empty, empty)).toEqual(cleared)
+})
+
+it('keeps separate owners independent even for the same ID', () => {
+  const firstOwner: Drafts = {}
+  const secondOwner: Drafts = {}
+  const a = updateWorkspace(firstOwner, 'first', empty, { input: 'a', output: '' })
+  const b = updateWorkspace(secondOwner, 'first', empty, current => ({ ...current, input: current.input + 'b' }))
+  expect(a.first?.input).toBe('a')
+  expect(b.first?.input).toBe('b')
+})

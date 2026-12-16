@@ -10,7 +10,9 @@ Choose **JSON Formatter** in the popup to open `dashboard.html#tool/json-formatt
 
 Paste strict JSON into Input. **Format** adds two-space indentation, **Minify** removes insignificant whitespace and **Validate** checks syntax without replacing existing output. All three accept top-level primitives. The formatter uses native parsing for validation and rewrites whitespace in the original text, preserving numeric precision, escape sequences, member order and duplicate keys.
 
-**Copy Output** writes to the system clipboard only on request. If the browser denies access, select and copy the output manually. **Clear** asks before discarding input. Edits invalidate previous output. Processing stays local and nothing is saved between tool visits.
+**Copy Output** writes to the system clipboard only on request. If the browser denies access, select and copy the output manually. Edits invalidate previous output.
+
+Each dashboard tab keeps its own input and output in memory. Returning through **All tools**, Back or Forward restores the exact text, including unfinished drafts. **Clear** asks before discarding input. Confirming resets only this tool. Reloading or closing the tab discards its workspaces. These drafts are temporary and are never written to persistent preferences or shared with the popup. This does not guarantee secure memory erasure or clear the system clipboard.
 
 Large documents can briefly block editing. Formatting stops if indentation alone would exceed 16 Mi characters. Error locations depend on the browser. Comments, trailing commas and JSON5 are unsupported.
 
@@ -30,7 +32,7 @@ Installation generates WXT types in `.wxt/`. Keep the development server running
 | Command | Result |
 | --- | --- |
 | `pnpm typecheck` | Regenerates WXT types and runs strict TypeScript checks |
-| `pnpm test` | Runs Vitest once for JSON processing, dashboard navigation and tool discovery |
+| `pnpm test` | Runs Vitest once for JSON processing, workspaces, dashboard navigation and tool discovery |
 | `pnpm build` | Builds the unpacked Manifest V3 extension in `.output/chrome-mv3/` |
 | `pnpm zip` | Builds and packages `.output/aiob-tools-0.1.0-chrome.zip` |
 
@@ -72,6 +74,8 @@ Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(targ
 Follow [JSON Formatter's definition](tools/developer/json-formatter/definition.ts). Export metadata with `satisfies ToolDefinition` and a literal loader such as `loadComponent: () => import('./JsonFormatter')`. The component module must export its React component as default. Import the definition into `registry.ts` and add it to `registeredTools`. Duplicate IDs fail at registry creation.
 
 The popup lists dashboard tools as launch targets. Only the dashboard renders them, using React lazy loading and Suspense. Hash values select registered IDs and never supply import paths.
+
+To retain a draft across navigation, add the tool's stable ID and state shape to `ToolWorkspaces` in `core/workspace.tsx`. Call `useToolWorkspace(id, initialState)` in the tool component and update the returned state like React state. Keep transient feedback and pending operations local. Tools without drafts can skip the hook.
 
 ## Privacy and limitations
 
