@@ -1,11 +1,12 @@
 import { ChevronRight, Star } from 'lucide-react'
-import { Component, lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { dashboardTools, resolveTool, toolHash } from '@/core/dashboard'
 import { CommandPalette } from './CommandPalette'
 import { FavoriteButton, FavoriteError } from '@/components/shared/FavoriteButton'
 import { useFavorites } from '@/hooks/useFavorites'
+import { adjacentFavorite } from './favoriteFocus'
 
 const components = new Map(dashboardTools.map(tool => [tool.id, lazy(tool.loadComponent)]))
 
@@ -34,19 +35,48 @@ class ToolBoundary extends Component<{ children: ReactNode }> {
 
 function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
   const favorites = useFavorites()
+  const stars = useRef(new Map<string, HTMLButtonElement>())
+  const browse = useRef<HTMLAnchorElement>(null)
+  const [pending, setPending] = useState<{ id: string; confirmed: boolean }>()
   const tools = onlyFavorites
     ? dashboardTools.filter(tool => favorites.ids?.includes(tool.id))
     : dashboardTools
 
+  // The storage notification and the local write promise can arrive in either order.
+  // Wait for the committed DOM so the replacement control is ready before paint.
+  useLayoutEffect(() => {
+    if (!pending) return
+    if (!onlyFavorites) {
+      setPending(undefined)
+      return
+    }
+    if (!favorites.ids || favorites.ids.includes(pending.id)) return
+    if (!pending.confirmed) {
+      // The removed star can no longer blur if focus moves before the write resolves.
+      const cancel = () => setPending(undefined)
+      document.addEventListener('focusin', cancel, { once: true })
+      return () => document.removeEventListener('focusin', cancel)
+    }
+    setPending(undefined)
+    if (document.activeElement !== document.body || location.hash !== '#favorites') return
+    const id = adjacentFavorite(pending.id, favorites.ids)
+    const target = id ? stars.current.get(id) : browse.current
+    if (target?.isConnected) target.focus()
+  }, [pending, onlyFavorites, favorites.ids])
+
   return (
-    <nav className="mx-auto max-w-3xl px-4 py-6" aria-label="Dashboard tools">
+    <nav
+      className="mx-auto max-w-3xl px-4 py-6"
+      aria-label="Dashboard tools"
+      onBlur={() => setPending(undefined)}
+    >
       <h1 className="mb-3 text-lg font-semibold">{onlyFavorites ? 'Favorites' : 'Tools'}</h1>
       <FavoriteError favorites={favorites} />
       {onlyFavorites && favorites.ids?.length === 0 && (
         <div className="space-y-1 border-t py-4">
           <h2 className="font-medium">No favorite tools yet</h2>
           <p className="text-muted-foreground">Select the star next to a tool to add it here.</p>
-          <a href="#" className="inline-block py-1 text-primary underline focus-visible:outline-primary">Browse all tools</a>
+          <a ref={browse} href="#" className="inline-block py-1 text-primary underline focus-visible:outline-primary">Browse all tools</a>
         </div>
       )}
       {tools.map(tool => (
@@ -62,7 +92,26 @@ function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
             </span>
             <ChevronRight size={16} aria-hidden="true" />
           </a>
-          <FavoriteButton tool={tool} favorites={favorites} />
+          <FavoriteButton
+            tool={tool}
+            favorites={favorites}
+            pending={onlyFavorites && pending?.id === tool.id}
+            ref={button => {
+              if (button) stars.current.set(tool.id, button)
+              else stars.current.delete(tool.id)
+            }}
+            onToggle={(button, update) => {
+              if (!onlyFavorites || document.activeElement !== button) return
+              const request = { id: tool.id, confirmed: false }
+              setPending(request)
+              void update.then(result => {
+                setPending(current => {
+                  if (current !== request) return current
+                  return result === 'removed' ? { ...request, confirmed: true } : undefined
+                })
+              })
+            }}
+          />
         </div>
       ))}
     </nav>

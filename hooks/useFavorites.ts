@@ -23,7 +23,7 @@ export function useFavorites() {
   async function toggle(id: string) {
     // Only display confirmed storage changes, including writes from this page.
     try {
-      await toggleFavorite(id)
+      return await toggleFavorite(id)
     } catch {
       setError('Could not update favorites.')
     }

@@ -12,6 +12,8 @@ The popup lists favorites first when search is blank, keeping registry order wit
 
 To check synchronization, open Favorites in two dashboard tabs and star a tool from the popup. Both tabs should update immediately. Reopen the popup after a browser restart, then remove the last favorite in a dashboard tab and check the empty view in the other.
 
+In Favorites, Tab to a filled star and press Space or Enter. Focus should move to the next star, the previous star at the end of the list, or **Browse all tools** after the last removal.
+
 ## Search tools
 
 Start typing as soon as the popup opens, or choose **Search tools** in the dashboard header from any tool. The popup opens a new dashboard tab. The dashboard palette switches tools in the current tab and preserves each workspace across Back and Forward. Dismissing the palette returns focus without changing the route.

@@ -37,9 +37,11 @@ export function watchFavorites(onChange: (ids: string[]) => void, onError: () =>
 export async function toggleFavorite(id: string) {
   if (!dashboardTools.some(tool => tool.id === id)) return
   // Serialize read-modify-write across extension pages, including rapid clicks.
-  await navigator.locks.request(key, async () => {
+  return navigator.locks.request(key, async () => {
     const ids = favoriteIds(await storage.getItem<unknown>(key))
-    const next = ids.includes(id) ? ids.filter(item => item !== id) : favoriteIds([...ids, id])
+    const removing = ids.includes(id)
+    const next = removing ? ids.filter(item => item !== id) : favoriteIds([...ids, id])
     await storage.setItem(key, next)
+    return removing ? 'removed' : 'added'
   })
 }

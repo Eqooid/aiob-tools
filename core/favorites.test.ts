@@ -128,7 +128,8 @@ it('ignores unsupported IDs without touching storage', async () => {
 
 it('serializes rapid updates and preserves unrelated IDs', async () => {
   const stop = watchFavorites(changed, failed)
-  await Promise.all([toggleFavorite(json), toggleFavorite(uuid), toggleFavorite(json)])
+  const results = await Promise.all([toggleFavorite(json), toggleFavorite(uuid), toggleFavorite(json)])
+  expect(results).toEqual(['added', 'added', 'removed'])
   expect(storage.setItem.mock.calls).toEqual([
     [key, [json, jwt]], [key, [json, jwt, uuid]], [key, [jwt, uuid]],
   ])
