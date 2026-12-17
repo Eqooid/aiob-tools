@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ToolQuickAction } from '@/core/registry/types'
+import { ThemeSelector } from '@/components/shared/ThemeSelector'
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { openDashboard } from './navigation'
@@ -38,14 +39,12 @@ export default function App() {
   }
 
   return (
-    <div className="w-[360px] bg-surface">
-      <header className="border-b px-4 py-3">
+    <div className="w-[360px] bg-surface" onKeyDown={event => search.current?.handleEscape(event)}>
+      <header className="flex flex-wrap items-center justify-between border-b px-4 py-2">
         <Brand />
+        <ThemeSelector />
       </header>
-      <main
-        className="flex flex-col gap-2 px-4 pt-3 pb-4"
-        onKeyDown={event => search.current?.handleEscape(event)}
-      >
+      <main className="flex flex-col gap-2 px-4 pt-3 pb-4">
         <ToolSearch
           ref={search}
           favorites={favorites}

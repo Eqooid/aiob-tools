@@ -2,7 +2,15 @@
 
 All-in-One Browser Tools is a local-first extension for Google Chrome and Microsoft Edge.
 
-Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder, Base64 Encoder/Decoder and UUID Generator in dashboard tabs. Both pages follow the system color scheme.
+Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder, Base64 Encoder/Decoder and UUID Generator in dashboard tabs.
+
+## Appearance
+
+Use the monitor, sun or moon button in either header. **System** (default) follows the operating system automatically. **Light** and **Dark** override it. Use the arrow keys to move, Enter or Space to choose, and Escape to close the menu without clearing a popup search.
+
+WXT saves only the preference under `local:themePreference` in the same browser profile. Open dashboards and the popup follow changes automatically. Startup uses system colors until storage responds, so a slow read may briefly show them before an override applies.
+
+To check, open two dashboards, format some JSON and change the theme from the popup. Both tabs should update without losing the input or output. Reopen the popup after a browser restart, then choose System and change the OS appearance.
 
 ## Favorite tools
 
@@ -25,7 +33,7 @@ Search matches parts of names and keywords in registration order, ignoring case 
 | Ctrl+K (⌘K on Mac) | Open the dashboard palette, including from an editor |
 | ↑ / ↓ in search | Select the previous or next result, wrapping at either end |
 | Enter in search | Open the selected tool |
-| Escape anywhere in the popup | Clear any text and return focus to search. With an empty query, leave Escape to the browser. |
+| Escape in the popup with the theme menu closed | Clear any text and return focus to search. With an empty query, leave Escape to the browser. |
 | Escape in the palette | Close the palette and discard the query |
 | Tab / Shift+Tab | Move between controls, including the active result |
 | Enter / Space on the popup UUID copy button | Generate and copy one UUID v4 without opening a tab |
@@ -122,7 +130,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
 - `components/` contains the shared identity and a customized shadcn/ui Button. `components.json` configures aliases and `lib/utils.ts` merges classes.
-- `assets/styles/globals.css` defines shared Tailwind CSS v4 tokens and system themes.
+- `assets/styles/globals.css` defines shared Tailwind CSS v4 tokens and native color schemes.
 - `public/icon/` contains local PNG icons.
 - `wxt.config.ts` configures WXT, React, Vite, Tailwind and Manifest V3. Both pages use Lucide React icons.
 
@@ -149,10 +157,10 @@ To retain a draft across navigation, add the tool's stable ID and state shape to
 
 ## Privacy and limitations
 
-The production extension requests only `storage`. WXT stores a list of tool IDs under `local:favoriteToolIds` in browser local extension storage. Favorites survive restarts and normal updates in the same browser profile. Open lists observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove favorites.
+The production extension requests only `storage`. WXT stores a list of tool IDs under `local:favoriteToolIds` in browser local extension storage. Favorites survive restarts and normal updates in the same browser profile. Open lists observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove favorites and the theme preference.
 
 Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, content scripts, background worker, analytics or external requests.
 
 WXT adds a worker, localhost access, development CSP settings, and tabs and scripting permissions for local reloading in development. Use the production directory for permission checks.
 
-Only Chrome and Edge are targeted. Each dashboard launcher opens a new tab. There is no manual theme selector.
+Only Chrome and Edge are targeted. Each dashboard launcher opens a new tab.

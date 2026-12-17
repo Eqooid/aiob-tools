@@ -1,5 +1,6 @@
 import { ChevronRight, Star } from 'lucide-react'
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { ThemeSelector } from '@/components/shared/ThemeSelector'
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { dashboardTools, resolveTool, toolHash } from '@/core/dashboard'
@@ -144,7 +145,7 @@ export default function App() {
             className="flex items-center gap-1.5 py-1 hover:underline focus-visible:outline-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground"
           >
             <Star size={16} fill={onlyFavorites ? 'currentColor' : 'none'} aria-hidden="true" />
-            <span className="hidden min-[360px]:inline">Favorites</span>
+            <span className="hidden min-[420px]:inline">Favorites</span>
           </a>
         </nav>
         {tool && (
@@ -154,6 +155,7 @@ export default function App() {
           </>
         )}
         <CommandPalette />
+        <ThemeSelector />
       </header>
       {!hash || onlyFavorites ? (
         <main><Catalog onlyFavorites={onlyFavorites} /></main>
