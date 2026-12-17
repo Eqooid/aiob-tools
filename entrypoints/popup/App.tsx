@@ -4,11 +4,12 @@ import type { ToolQuickAction } from '@/core/registry/types'
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { openDashboard } from './navigation'
-import { ToolSearch } from '@/components/shared/ToolSearch'
+import { ToolSearch, type ToolSearchHandle } from '@/components/shared/ToolSearch'
 
 export default function App() {
   const [feedback, setFeedback] = useState<{ message: string; error: boolean }>()
   const revision = useRef(0)
+  const search = useRef<ToolSearchHandle>(null)
 
   async function run(action: ToolQuickAction) {
     const current = ++revision.current
@@ -38,8 +39,12 @@ export default function App() {
       <header className="border-b px-4 py-3">
         <Brand />
       </header>
-      <main className="flex flex-col gap-2 px-4 pt-3 pb-4">
+      <main
+        className="flex flex-col gap-2 px-4 pt-3 pb-4"
+        onKeyDown={event => search.current?.handleEscape(event)}
+      >
         <ToolSearch
+          ref={search}
           onOpen={handleOpen}
           onQuickAction={run}
           onQueryChange={() => {

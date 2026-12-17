@@ -43,3 +43,7 @@ export function searchKey(event: Key) {
     case 'Escape': return 'escape'
   }
 }
+
+export function shouldClearPopupSearch(event: Key & { defaultPrevented: boolean }, query: string) {
+  return !event.defaultPrevented && query.length > 0 && searchKey(event) === 'escape'
+}

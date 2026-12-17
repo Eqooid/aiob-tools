@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createToolRegistry, toolRegistry } from './registry/registry'
-import { nameParts, paletteShortcut, searchDashboard, searchKey, selectedTool } from './search'
+import { nameParts, paletteShortcut, searchDashboard, searchKey, selectedTool, shouldClearPopupSearch } from './search'
 import { resolveTool, toolHash } from './dashboard'
 
 const results = searchDashboard('')
@@ -75,6 +75,28 @@ it.each([
 const key = {
   ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, isComposing: false, repeat: false,
 }
+
+const escape = { ...key, key: 'Escape', defaultPrevented: false }
+
+it.each(['guid', '   '])('clears popup text %j on unmodified Escape', query => {
+  expect(shouldClearPopupSearch(escape, query)).toBe(true)
+})
+
+it('leaves empty popup Escape to the browser while the palette still receives Escape', () => {
+  expect(shouldClearPopupSearch(escape, '')).toBe(false)
+  expect(searchKey(escape)).toBe('escape')
+})
+
+it.each(['defaultPrevented', 'isComposing', 'ctrlKey', 'altKey', 'metaKey', 'shiftKey'])(
+  'leaves popup text alone when Escape has %s set',
+  flag => expect(shouldClearPopupSearch({ ...escape, [flag]: true }, 'guid')).toBe(false),
+)
+
+it('keeps search and focus navigation keys out of popup clearing', () => {
+  for (const value of ['ArrowUp', 'ArrowDown', 'Enter', 'Tab', ' ']) {
+    expect(shouldClearPopupSearch({ ...escape, key: value }, 'guid')).toBe(false)
+  }
+})
 
 it.each([
   ['ArrowDown', 'next'], ['ArrowUp', 'previous'], ['Enter', 'open'], ['Escape', 'escape'],

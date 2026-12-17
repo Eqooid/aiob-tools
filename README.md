@@ -15,7 +15,7 @@ Search matches parts of names and keywords in registration order, ignoring case 
 | Ctrl+K (⌘K on Mac) | Open the dashboard palette, including from an editor |
 | ↑ / ↓ in search | Select the previous or next result, wrapping at either end |
 | Enter in search | Open the selected tool |
-| Escape in popup search | Clear the query first, then let the browser dismiss the popup |
+| Escape anywhere in the popup | Clear any text and return focus to search. With an empty query, leave Escape to the browser. |
 | Escape in the palette | Close the palette and discard the query |
 | Tab / Shift+Tab | Move between controls, including the active result |
 | Enter / Space on the popup UUID copy button | Generate and copy one UUID v4 without opening a tab |

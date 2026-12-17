@@ -1,10 +1,15 @@
 import { ArrowUpRight, ChevronRight, Search, X } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import type { ToolQuickAction } from '@/core/registry/types'
-import { nameParts, searchDashboard, searchKey, selectedTool } from '@/core/search'
+import { nameParts, searchDashboard, searchKey, selectedTool, shouldClearPopupSearch } from '@/core/search'
 import { Button } from '@/components/ui/button'
 
+export type ToolSearchHandle = {
+  handleEscape: (event: KeyboardEvent) => void
+}
+
 type Props = {
+  ref?: Ref<ToolSearchHandle>
   onOpen: (id: string) => void
   onQuickAction?: (action: ToolQuickAction) => void
   onQueryChange?: () => void
@@ -13,7 +18,7 @@ type Props = {
 
 const focus = 'cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
 
-export function ToolSearch({ onOpen, onQuickAction, onQueryChange, onClose }: Props) {
+export function ToolSearch({ ref, onOpen, onQuickAction, onQueryChange, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string>()
   const results = searchDashboard(query)
@@ -37,13 +42,22 @@ export function ToolSearch({ onOpen, onQuickAction, onQueryChange, onClose }: Pr
     input.current?.focus()
   }
 
+  useImperativeHandle(ref, () => ({
+    handleEscape(event) {
+      if (!shouldClearPopupSearch(event.nativeEvent, query)) return
+      event.preventDefault()
+      clear()
+    },
+  }))
+
   function navigate(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.defaultPrevented) return
     const action = searchKey(event.nativeEvent)
-    if (!action || (action === 'escape' && !query && !onClose)) return
+    // Popup Escape bubbles to the container shared with Open Dashboard.
+    if (!action || (action === 'escape' && !onClose)) return
     event.preventDefault()
     if (action === 'escape') {
-      if (onClose) onClose()
-      else clear()
+      onClose?.()
     } else if (action === 'next' || action === 'previous') {
       setSelected(id => selectedTool(results, id, action === 'next' ? 1 : -1)?.id)
     } else if (action === 'open' && active) {
