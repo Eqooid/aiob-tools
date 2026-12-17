@@ -41,6 +41,21 @@ const decoder: ToolDefinition = {
 const tools = [formatter, tabs, decoder]
 const registry = createToolRegistry(tools)
 
+it('discovers UUID Generator and exposes its optional quick action', () => {
+  const tool = toolRegistry.getToolById('uuid-generator')
+  expect(tool).toMatchObject({
+    id: 'uuid-generator', name: 'UUID Generator', category: 'developer', interfaces: ['dashboard'],
+    loadComponent: expect.any(Function),
+    quickAction: { label: 'Generate and copy UUID v4', execute: expect.any(Function) },
+  })
+  for (const query of ['UUID', 'GUID', 'uuid v7', 'correlation id', 'identifier']) {
+    expect(toolRegistry.searchTools(query)).toContain(tool)
+  }
+  for (const id of ['json-formatter', 'jwt-decoder', 'base64-converter']) {
+    expect(toolRegistry.getToolById(id)?.quickAction).toBeUndefined()
+  }
+})
+
 it('discovers the dashboard Base64 converter by name and keywords', () => {
   const tool = toolRegistry.getToolById('base64-converter')
   expect(tool).toMatchObject({

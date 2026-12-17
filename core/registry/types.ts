@@ -13,6 +13,12 @@ export type ToolCategory =
 
 export type ToolInterface = 'popup' | 'dashboard' | 'sidepanel'
 
+export interface ToolQuickAction {
+  readonly label: string
+  readonly icon: LucideIcon
+  readonly execute: () => Promise<{ message: string; error: boolean }>
+}
+
 export interface ToolDefinition {
   readonly id: string
   readonly name: string
@@ -22,4 +28,5 @@ export interface ToolDefinition {
   readonly keywords: readonly string[]
   readonly interfaces: readonly ToolInterface[]
   readonly loadComponent: () => Promise<{ default: ComponentType }>
+  readonly quickAction?: ToolQuickAction
 }

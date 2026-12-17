@@ -2,6 +2,26 @@ import { expect, it } from 'vitest'
 import { updateWorkspace, type ToolWorkspaces } from './workspace'
 import { decodeJwt } from '../tools/developer/jwt-decoder/jwt'
 import { initialWorkspace, swap } from '../tools/developer/base64-converter/base64'
+import { initialWorkspace as uuidDefaults } from '../tools/developer/uuid-generator/uuid'
+
+it('keeps the UUID batch version independent from settings and clears only the batch', () => {
+  const id = 'uuid-generator'
+  expect(uuidDefaults).toEqual({
+    version: 'v4', quantity: '1', uppercase: false, hyphens: true, braces: false, outputFormat: 'plain',
+  })
+  const drafts: Partial<ToolWorkspaces> = { 'jwt-decoder': { input: 'draft' } }
+  const batch = { version: 'v4', values: ['919108f7-52d1-4320-9bac-f847db4148a8'] } as const
+  const generated = updateWorkspace(drafts, id, uuidDefaults, { ...uuidDefaults, batch })
+  const settings = {
+    version: 'v7', quantity: '10', uppercase: true, hyphens: false, braces: true, outputFormat: 'sql',
+  } as const
+  const edited = updateWorkspace(generated, id, uuidDefaults, current => ({ ...current, ...settings }))
+  expect(edited[id]).toEqual({ ...settings, batch })
+  const cleared = updateWorkspace(edited, id, uuidDefaults, current => ({ ...current, batch: undefined }))
+  expect(cleared[id]).toEqual(settings)
+  expect(cleared['jwt-decoder']).toBe(drafts['jwt-decoder'])
+  expect(drafts[id]).toBeUndefined()
+})
 
 const empty = { input: '', output: '' }
 

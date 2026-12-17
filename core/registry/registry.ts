@@ -1,6 +1,7 @@
 import { base64Converter } from '../../tools/developer/base64-converter/definition'
 import { jsonFormatter } from '../../tools/developer/json-formatter/definition'
 import { jwtDecoder } from '../../tools/developer/jwt-decoder/definition'
+import { uuidGenerator } from '../../tools/developer/uuid-generator/definition'
 import type { ToolCategory, ToolDefinition, ToolInterface } from './types'
 
 export function createToolRegistry(definitions: readonly ToolDefinition[]) {
@@ -43,6 +44,6 @@ export function createToolRegistry(definitions: readonly ToolDefinition[]) {
   }
 }
 
-const registeredTools: readonly ToolDefinition[] = [jsonFormatter, jwtDecoder, base64Converter]
+const registeredTools: readonly ToolDefinition[] = [jsonFormatter, jwtDecoder, base64Converter, uuidGenerator]
 
 export const toolRegistry = createToolRegistry(registeredTools)

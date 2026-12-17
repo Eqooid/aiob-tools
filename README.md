@@ -2,7 +2,18 @@
 
 All-in-One Browser Tools is a local-first extension for Google Chrome and Microsoft Edge.
 
-Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder and Base64 Encoder/Decoder in dashboard tabs. Both pages follow the system color scheme.
+Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder, Base64 Encoder/Decoder and UUID Generator in dashboard tabs. Both pages follow the system color scheme.
+
+## UUID Generator
+
+Open **UUID Generator** (`dashboard.html#tool/uuid-generator`) or use the copy icon beside it in the popup. **Generate and copy UUID v4** writes one fresh lowercase, hyphenated UUID without braces to the clipboard. It leaves the popup open and dashboard workspaces untouched.
+
+- Choose **UUID v4** (default) or **UUID v7**, enter a whole quantity from 1 to 1,000, then select **Generate**. **Regenerate** replaces the batch only on success. The results heading shows the actual batch version.
+- **Uppercase**, **Hyphens** and **Braces** change the same identifiers immediately. Each row copies just its displayed value. Use the arrow keys, Home or End on a row's copy button to move through the list.
+- **Copy All** uses plain text (one per line), a JSON array, comma-separated text or a quoted SQL list. Expand the preview for non-plain formats. Database support for formatted identifiers varies. If clipboard access fails, select the text manually.
+- Settings and results stay in memory in the current dashboard tab across navigation. Confirm **Clear** to remove the batch while retaining settings. Reloading or closing the tab discards both. The extension never reads or clears the system clipboard.
+
+Generation uses local Web Crypto. Version 4 uses `crypto.randomUUID()`. [Version 7](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7) exposes the creation time in Unix milliseconds and uses 74 random bits from `crypto.getRandomValues()`. Within a millisecond the random bits determine sort order. UUIDs are identifiers. Use dedicated security mechanisms for passwords, credentials and authentication tokens.
 
 ## Base64 Encoder/Decoder
 
@@ -55,7 +66,7 @@ Installation generates WXT types in `.wxt/`. Keep the development server running
 | Command | Result |
 | --- | --- |
 | `pnpm typecheck` | Regenerates WXT types and runs strict TypeScript checks |
-| `pnpm test` | Runs Vitest once for JSON and JWT processing, workspaces, dashboard navigation and tool discovery |
+| `pnpm test` | Runs Vitest once for all tools, workspaces, navigation, popup actions and tool discovery |
 | `pnpm build` | Builds the unpacked Manifest V3 extension in `.output/chrome-mv3/` |
 | `pnpm zip` | Builds and packages `.output/aiob-tools-0.1.0-chrome.zip` |
 
@@ -71,7 +82,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 
 ## Project layout
 
-- `tools/developer/` contains the three utilities, their definitions, lazy React components and tests.
+- `tools/developer/` contains the four utilities, their definitions, lazy React components and tests.
 - `lib/base64.ts` shares alphabet and trailing-bit checks and strict UTF-8 decoding. JWT segments remain unpadded and cannot contain whitespace.
 - `lib/json.ts` contains shared token-preserving JSON processing and object inspection.
 - `core/dashboard.ts` maps dashboard tool IDs to URL fragments and resolves them through the registry.
@@ -100,6 +111,8 @@ Follow [JSON Formatter's definition](tools/developer/json-formatter/definition.t
 
 The popup lists dashboard tools as launch targets. Only the dashboard renders them, using React lazy loading and Suspense. Hash values select registered IDs and never supply import paths.
 
+For an optional popup action, add a `quickAction` with an accessible `label`, Lucide `icon` and async `execute()` returning `{ message, error }`. Follow [UUID Generator](tools/developer/uuid-generator/definition.ts). Keep the action independent of dashboard UI and start clipboard writes directly during activation.
+
 To retain a draft across navigation, add the tool's stable ID and state shape to `ToolWorkspaces` in `core/workspace.tsx`. Call `useToolWorkspace(id, initialState)` in the tool component and update the returned state like React state. Keep transient feedback and pending operations local. Tools without drafts can skip the hook.
 
 ## Privacy and limitations
@@ -108,4 +121,4 @@ The production extension requests no browser or host permissions. It opens its o
 
 WXT adds a worker, localhost access, development CSP settings, and tabs and scripting permissions for local reloading in development. Use the production directory for permission checks.
 
-Only Chrome and Edge are targeted. Each activation opens a new dashboard tab. There is no manual theme selector.
+Only Chrome and Edge are targeted. Each dashboard launcher opens a new tab. There is no manual theme selector.
