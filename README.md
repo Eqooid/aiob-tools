@@ -4,6 +4,8 @@ All-in-One Browser Tools is a local-first extension for Google Chrome and Micros
 
 Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder, Base64 Encoder/Decoder and UUID Generator in dashboard tabs.
 
+Built with WXT, Manifest V3, React, strict TypeScript, Tailwind CSS, shadcn/ui and Lucide React. The project uses pnpm and Vitest. See the [changelog](CHANGELOG.md) and [v0.1.0 readiness review](docs/release-readiness-v0.1.0.md).
+
 ## Appearance
 
 Use the monitor, sun or moon button in either header. **System** (default) follows the operating system automatically. **Light** and **Dark** override it. Use the arrow keys to move, Enter or Space to choose, and Escape to close the menu without clearing a popup search.
@@ -116,9 +118,16 @@ Installation generates WXT types in `.wxt/`. Keep the development server running
 2. In Chrome, open `chrome://extensions`. In Edge, open `edge://extensions`.
 3. Turn on **Developer mode** and choose **Load unpacked**.
 4. Select the `.output/chrome-mv3/` directory containing `manifest.json`. Both browsers use the same build.
-5. Pin Aiob Tools in the extensions menu and open the toolbar popup. Tab to **Open Dashboard** and press Enter. Confirm the dashboard opens in a new tab, survives a refresh and follows changes to the system color scheme.
+5. Pin Aiob Tools in the extensions menu and open the toolbar popup. Tab to **Open Dashboard** and press Enter. Confirm the dashboard opens in a new tab, survives a refresh and follows changes to the system color scheme when **System** is selected.
 
 After rebuilding, use **Reload** on the extension management page and reopen the popup.
+
+### Troubleshooting
+
+- If the browser cannot find the manifest, select the unpacked build directory itself. Extract the ZIP first if using a packaged build.
+- If a tool fails to load after an update, copy any drafts you need before reopening the dashboard. A reload discards workspaces.
+- If copying fails, select and copy the output manually. The popup UUID action generates a fresh value each time.
+- If WXT types are missing, run `pnpm typecheck` after installation to regenerate them.
 
 ## Project layout
 
@@ -149,9 +158,13 @@ Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(targ
 
 ### Adding a tool
 
+Create a module under `tools/<category>/<tool-id>/`. Keep processing in a separate TypeScript file and test it with adjacent Vitest `*.test.ts` files. Cover invalid input, boundaries and representative round trips where applicable.
+
 Follow [JSON Formatter's definition](tools/developer/json-formatter/definition.ts). Export metadata with `satisfies ToolDefinition` and a literal loader such as `loadComponent: () => import('./JsonFormatter')`. The component module must export its React component as default. Import the definition into `registry.ts` and add it to `registeredTools`. Duplicate IDs fail at registry creation.
 
 Registered tools with the `dashboard` interface automatically appear in both search interfaces. Only the dashboard renders tools, using React lazy loading and Suspense. Hash values select registered IDs and never supply import paths.
+
+Declare `interfaces: ['dashboard']` for a dashboard utility and include common synonyms in `keywords`. Verify discovery and order in `core/registry/registry.test.ts` and run the checks above. Reuse the shared Button, semantic colors, labels and keyboard focus styles. Review browser API requirements before adding permissions and inspect the generated manifest. Keep tool input out of preferences and logs.
 
 For an optional popup action, add a `quickAction` with an accessible `label`, Lucide `icon` and async `execute()` returning `{ message, error }`. Follow [UUID Generator](tools/developer/uuid-generator/definition.ts). Keep the action independent of dashboard UI and start clipboard writes directly during activation.
 
@@ -159,7 +172,7 @@ To retain a draft across navigation, add the tool's stable ID and state shape to
 
 ## Privacy and limitations
 
-The production extension requests only `storage`. WXT stores a list of tool IDs under `local:favoriteToolIds` in browser local extension storage. Favorites survive restarts and normal updates in the same browser profile. Open lists observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove favorites and the theme preference.
+The production extension requests only `storage`. WXT saves favorite tool IDs under `local:favoriteToolIds` and the selected appearance under `local:themePreference` in local extension storage. Both preferences survive restarts and normal updates in the same browser profile. Open pages observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove both preferences.
 
 Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, content scripts, background worker, analytics or external requests.
 
