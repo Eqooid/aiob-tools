@@ -5,8 +5,11 @@ import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { openDashboard } from './navigation'
 import { ToolSearch, type ToolSearchHandle } from '@/components/shared/ToolSearch'
+import { FavoriteError } from '@/components/shared/FavoriteButton'
+import { useFavorites } from '@/hooks/useFavorites'
 
 export default function App() {
+  const favorites = useFavorites()
   const [feedback, setFeedback] = useState<{ message: string; error: boolean }>()
   const revision = useRef(0)
   const search = useRef<ToolSearchHandle>(null)
@@ -45,6 +48,7 @@ export default function App() {
       >
         <ToolSearch
           ref={search}
+          favorites={favorites}
           onOpen={handleOpen}
           onQuickAction={run}
           onQueryChange={() => {
@@ -52,6 +56,7 @@ export default function App() {
             setFeedback(undefined)
           }}
         />
+        <FavoriteError favorites={favorites} />
         <p role="status" className="text-xs empty:sr-only">
           {feedback && <span className={feedback.error ? 'text-error' : 'text-success'}>{feedback.message}</span>}
         </p>

@@ -4,6 +4,14 @@ All-in-One Browser Tools is a local-first extension for Google Chrome and Micros
 
 Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder, Base64 Encoder/Decoder and UUID Generator in dashboard tabs. Both pages follow the system color scheme.
 
+## Favorite tools
+
+Select the star beside a tool in the popup or **All tools** to add it to your favorites. Select a filled star to remove it. Enter and Space also work on the focused star. Open **Favorites** in the dashboard header (`dashboard.html#favorites`) to browse or remove favorites.
+
+The popup lists favorites first when search is blank, keeping registry order within each group. Typed searches and the dashboard palette keep their usual order. Each dashboard tab retains its own temporary workspaces when you visit Favorites.
+
+To check synchronization, open Favorites in two dashboard tabs and star a tool from the popup. Both tabs should update immediately. Reopen the popup after a browser restart, then remove the last favorite in a dashboard tab and check the empty view in the other.
+
 ## Search tools
 
 Start typing as soon as the popup opens, or choose **Search tools** in the dashboard header from any tool. The popup opens a new dashboard tab. The dashboard palette switches tools in the current tab and preserves each workspace across Back and Forward. Dismissing the palette returns focus without changing the route.
@@ -108,6 +116,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 - `core/dashboard.ts` maps dashboard tool IDs to URL fragments and resolves them through the registry.
 - `core/search.ts` and `components/shared/ToolSearch.tsx` share filtering, keyboard selection and highlighting between the popup and the dashboard's `CommandPalette.tsx`.
 - `core/registry/` contains tool metadata types, the registration list, discovery functions and tests.
+- `core/favorites.ts` validates IDs and serializes toggles with a Web Lock shared by extension pages. `hooks/useFavorites.ts` subscribes once per visible list and displays confirmed changes.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
 - `components/` contains the shared identity and a customized shadcn/ui Button. `components.json` configures aliases and `lib/utils.ts` merges classes.
@@ -138,7 +147,9 @@ To retain a draft across navigation, add the tool's stable ID and state shape to
 
 ## Privacy and limitations
 
-The production extension requests no browser or host permissions. It opens its own packaged dashboard with the tabs API. It has no content scripts, background worker, analytics, external requests or persistent storage.
+The production extension requests only `storage`. WXT stores a list of tool IDs under `local:favoriteToolIds` in browser local extension storage. Favorites survive restarts and normal updates in the same browser profile. Open lists observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove favorites.
+
+Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, content scripts, background worker, analytics or external requests.
 
 WXT adds a worker, localhost access, development CSP settings, and tabs and scripting permissions for local reloading in development. Use the production directory for permission checks.
 

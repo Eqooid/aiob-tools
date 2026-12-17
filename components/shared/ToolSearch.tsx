@@ -1,14 +1,18 @@
-import { ArrowUpRight, ChevronRight, Search, X } from 'lucide-react'
+import { ChevronRight, Search, X } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import type { ToolQuickAction } from '@/core/registry/types'
 import { nameParts, searchDashboard, searchKey, selectedTool, shouldClearPopupSearch } from '@/core/search'
 import { Button } from '@/components/ui/button'
+import { orderPopupTools } from '@/core/favorites'
+import type { Favorites } from '@/hooks/useFavorites'
+import { FavoriteButton } from './FavoriteButton'
 
 export type ToolSearchHandle = {
   handleEscape: (event: KeyboardEvent) => void
 }
 
 type Props = {
+  favorites?: Favorites
   ref?: Ref<ToolSearchHandle>
   onOpen: (id: string) => void
   onQuickAction?: (action: ToolQuickAction) => void
@@ -18,14 +22,14 @@ type Props = {
 
 const focus = 'cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
 
-export function ToolSearch({ ref, onOpen, onQuickAction, onQueryChange, onClose }: Props) {
+export function ToolSearch({ ref, favorites, onOpen, onQuickAction, onQueryChange, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string>()
-  const results = searchDashboard(query)
+  const matches = searchDashboard(query)
+  const results = favorites?.ids ? orderPopupTools(matches, favorites.ids, query) : matches
   const active = selectedTool(results, selected)
   const input = useRef<HTMLInputElement>(null)
   const activeRow = useRef<HTMLLIElement>(null)
-  const Indicator = onClose ? ChevronRight : ArrowUpRight
 
   useLayoutEffect(() => {
     activeRow.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -127,8 +131,15 @@ export function ToolSearch({ ref, onOpen, onQuickAction, onQueryChange, onClose 
                     : part)}
                   <span className="line-clamp-2 text-xs font-normal text-muted-foreground">{tool.description}</span>
                 </span>
-                <Indicator size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                {onClose && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
               </button>
+              {favorites && (
+                <FavoriteButton
+                  tool={tool}
+                  favorites={favorites}
+                  onToggle={() => setSelected(active?.id)}
+                />
+              )}
               {onQuickAction && quick && (
                 <Button
                   variant="secondary"

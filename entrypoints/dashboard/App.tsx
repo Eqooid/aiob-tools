@@ -1,9 +1,11 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Star } from 'lucide-react'
 import { Component, lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react'
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { dashboardTools, resolveTool, toolHash } from '@/core/dashboard'
 import { CommandPalette } from './CommandPalette'
+import { FavoriteButton, FavoriteError } from '@/components/shared/FavoriteButton'
+import { useFavorites } from '@/hooks/useFavorites'
 
 const components = new Map(dashboardTools.map(tool => [tool.id, lazy(tool.loadComponent)]))
 
@@ -30,23 +32,38 @@ class ToolBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
-function Catalog() {
+function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
+  const favorites = useFavorites()
+  const tools = onlyFavorites
+    ? dashboardTools.filter(tool => favorites.ids?.includes(tool.id))
+    : dashboardTools
+
   return (
     <nav className="mx-auto max-w-3xl px-4 py-6" aria-label="Dashboard tools">
-      <h1 className="mb-3 text-lg font-semibold">Tools</h1>
-      {dashboardTools.map(tool => (
-        <a
-          key={tool.id}
-          href={toolHash(tool.id)}
-          className="flex items-center gap-3 border-b px-2 py-3 first-of-type:border-t hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <tool.icon size={20} className="text-primary" aria-hidden="true" />
-          <span className="min-w-0 flex-1 font-medium wrap-anywhere">
-            {tool.name}
-            <span className="block text-[13px] font-normal text-muted-foreground">{tool.description}</span>
-          </span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </a>
+      <h1 className="mb-3 text-lg font-semibold">{onlyFavorites ? 'Favorites' : 'Tools'}</h1>
+      <FavoriteError favorites={favorites} />
+      {onlyFavorites && favorites.ids?.length === 0 && (
+        <div className="space-y-1 border-t py-4">
+          <h2 className="font-medium">No favorite tools yet</h2>
+          <p className="text-muted-foreground">Select the star next to a tool to add it here.</p>
+          <a href="#" className="inline-block py-1 text-primary underline focus-visible:outline-primary">Browse all tools</a>
+        </div>
+      )}
+      {tools.map(tool => (
+        <div key={tool.id} className="flex items-center gap-2 border-b pr-1 first-of-type:border-t">
+          <a
+            href={toolHash(tool.id)}
+            className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <tool.icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1 font-medium wrap-anywhere">
+              {tool.name}
+              <span className="block text-[13px] font-normal text-muted-foreground">{tool.description}</span>
+            </span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </a>
+          <FavoriteButton tool={tool} favorites={favorites} />
+        </div>
       ))}
     </nav>
   )
@@ -54,6 +71,7 @@ function Catalog() {
 
 export default function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
+  const onlyFavorites = hash === '#favorites'
   const tool = resolveTool(hash)
   const Tool = tool && components.get(tool.id)
 
@@ -61,19 +79,35 @@ export default function App() {
     <div className="flex min-h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b bg-surface px-4 py-2 sm:px-6">
         <Brand />
-        <span className="ml-2 border-l pl-4 text-muted-foreground">
-          {hash ? <a href="#" className="hover:underline focus-visible:outline-primary">All tools</a> : 'Dashboard'}
-        </span>
+        <nav aria-label="Dashboard" className="ml-1 flex items-center gap-3 border-l pl-3 text-muted-foreground">
+          <a
+            href="#"
+            aria-current={!hash ? 'page' : undefined}
+            className="hover:underline focus-visible:outline-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+          >
+            All tools
+          </a>
+          <a
+            href="#favorites"
+            aria-label="Favorites"
+            title="Favorites"
+            aria-current={onlyFavorites ? 'page' : undefined}
+            className="flex items-center gap-1.5 py-1 hover:underline focus-visible:outline-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+          >
+            <Star size={16} fill={onlyFavorites ? 'currentColor' : 'none'} aria-hidden="true" />
+            <span className="hidden min-[360px]:inline">Favorites</span>
+          </a>
+        </nav>
         {tool && (
           <>
-            <ChevronRight size={16} className="hidden text-muted-foreground min-[520px]:block" aria-hidden="true" />
-            <h1 className="text-base font-semibold wrap-anywhere max-[520px]:order-last max-[520px]:w-full">{tool.name}</h1>
+            <ChevronRight size={16} className="hidden text-muted-foreground sm:block" aria-hidden="true" />
+            <h1 className="text-base font-semibold wrap-anywhere max-sm:order-last max-sm:w-full">{tool.name}</h1>
           </>
         )}
         <CommandPalette />
       </header>
-      {!hash ? (
-        <main><Catalog /></main>
+      {!hash || onlyFavorites ? (
+        <main><Catalog onlyFavorites={onlyFavorites} /></main>
       ) : Tool ? (
         <main className="flex flex-1 flex-col">
           <ToolBoundary key={tool.id}>

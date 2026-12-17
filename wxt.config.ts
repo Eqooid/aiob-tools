@@ -4,6 +4,6 @@ import { defineConfig } from 'wxt'
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifestVersion: 3,
-  manifest: { name: 'Aiob Tools' },
+  manifest: { name: 'Aiob Tools', permissions: ['storage'] },
   vite: () => ({ plugins: [tailwindcss()] }),
 })
