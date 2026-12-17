@@ -41,6 +41,22 @@ const decoder: ToolDefinition = {
 const tools = [formatter, tabs, decoder]
 const registry = createToolRegistry(tools)
 
+it('discovers the dashboard Base64 converter by name and keywords', () => {
+  const tool = toolRegistry.getToolById('base64-converter')
+  expect(tool).toMatchObject({
+    id: 'base64-converter',
+    name: 'Base64 Encoder/Decoder',
+    category: 'developer',
+    interfaces: ['dashboard'],
+    loadComponent: expect.any(Function),
+  })
+  expect(toolRegistry.getToolsByCategory('developer')).toContain(tool)
+  expect(toolRegistry.getToolsByInterface('dashboard')).toContain(tool)
+  for (const query of ['Base64', 'Base64URL', 'utf-8', 'converter']) {
+    expect(toolRegistry.searchTools(query)).toContain(tool)
+  }
+})
+
 it('registers JWT Decoder for dashboard execution and discovery', () => {
   const tool = toolRegistry.getToolById('jwt-decoder')
   expect(tool).toMatchObject({

@@ -1,8 +1,31 @@
 import { expect, it } from 'vitest'
 import { updateWorkspace, type ToolWorkspaces } from './workspace'
 import { decodeJwt } from '../tools/developer/jwt-decoder/jwt'
+import { initialWorkspace, swap } from '../tools/developer/base64-converter/base64'
 
 const empty = { input: '', output: '' }
+
+it('preserves Base64 settings and isolates swaps and resets from JSON and JWT', () => {
+  const drafts: Partial<ToolWorkspaces> = {
+    'json-formatter': { input: '{}', output: '{}' },
+    'jwt-decoder': { input: 'draft' },
+  }
+  const id = 'base64-converter'
+  expect(initialWorkspace).toEqual({ input: '', variant: 'base64', padding: true })
+  const edited = updateWorkspace(drafts, id, initialWorkspace, {
+    input: 'f', variant: 'base64url', padding: false, result: { output: 'Zg', kind: 'encoded' },
+  })
+  const swapped = updateWorkspace(edited, id, initialWorkspace, swap)
+  expect(swapped[id]).toMatchObject({
+    input: 'Zg', variant: 'base64url', padding: false, result: { output: 'f', kind: 'swapped' },
+  })
+  const cleared = updateWorkspace(swapped, id, initialWorkspace, ({ variant, padding }) => ({
+    input: '', variant, padding,
+  }))
+  expect(cleared[id]).toEqual({ input: '', variant: 'base64url', padding: false })
+  expect(cleared['json-formatter']).toBe(drafts['json-formatter'])
+  expect(cleared['jwt-decoder']).toBe(drafts['jwt-decoder'])
+})
 
 it('isolates JWT edits and resets from the JSON workspace in both directions', () => {
   const input = 'eyJhbGciOiJub25lIn0.e30.'

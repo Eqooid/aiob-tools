@@ -1,3 +1,4 @@
+import { decodeBase64Text, isCanonicalBase64 } from '../../../lib/base64'
 import { inspectJsonObject } from '../../../lib/json'
 import { inspectClaims, type ClaimRow } from './claims'
 
@@ -13,23 +14,11 @@ export type DecodedJwt = {
 type Failure = { ok: false; error: string }
 const fail = (error: string): Failure => ({ ok: false, error })
 
-function isBase64Url(segment: string) {
-  if (!/^[A-Za-z0-9_-]+$/.test(segment)) return false
-  const remainder = segment.length % 4
-  // Compact serialization omits padding. Unused bits in the last digit must be zero.
-  if (remainder === 2) return /[AQgw]$/.test(segment)
-  if (remainder === 3) return /[AEIMQUYcgkosw048]$/.test(segment)
-  return remainder === 0
-}
-
 function decodeObject(segment: string, part: 'header' | 'payload') {
-  if (!isBase64Url(segment)) return fail('Invalid Base64URL encoding in the ' + part + '.')
+  if (!isCanonicalBase64(segment, 'base64url')) return fail('Invalid Base64URL encoding in the ' + part + '.')
   let text: string
   try {
-    const bytes = atob(segment.replaceAll('-', '+').replaceAll('_', '/'))
-    const data = new Uint8Array(bytes.length)
-    for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i)
-    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data)
+    text = decodeBase64Text(segment)
   } catch {
     return fail('The ' + part + ' contains invalid UTF-8.')
   }
@@ -62,7 +51,9 @@ export function decodeJwt(input: string, now = Date.now()): Failure | { ok: true
   const unsecured = alg === 'none'
   if (unsecured && signature) return fail('The none algorithm requires an empty signature.')
   if (!unsecured && !signature) return fail('The declared algorithm requires a signature segment.')
-  if (signature && !isBase64Url(signature)) return fail('Invalid Base64URL encoding in the signature.')
+  if (signature && !isCanonicalBase64(signature, 'base64url')) {
+    return fail('Invalid Base64URL encoding in the signature.')
+  }
   const payload = decodeObject(body, 'payload')
   if (!payload.ok) return payload
 

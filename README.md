@@ -2,7 +2,18 @@
 
 All-in-One Browser Tools is a local-first extension for Google Chrome and Microsoft Edge.
 
-Version 0.1.0 is in development. The popup launches JSON Formatter and JWT Decoder in dashboard tabs. Both pages follow the system color scheme.
+Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder and Base64 Encoder/Decoder in dashboard tabs. Both pages follow the system color scheme.
+
+## Base64 Encoder/Decoder
+
+Open **Base64 Encoder/Decoder** from the popup or catalog (`dashboard.html#tool/base64-converter`). **Encode** converts UTF-8 text locally, including spaces and line breaks. **Decode** returns UTF-8 text. Base64 provides no encryption or confidentiality.
+
+- Standard Base64 uses `+` and `/` with padding enabled by default. Base64URL uses `-` and `_` with padding off. Switching variants reapplies the selected default and clears the old result.
+- **Include padding on encode** controls trailing `=` characters. Decode accepts either correct padding or none, ignoring only ASCII spaces, tabs, CR and LF. Select the matching alphabet. Invalid padding, nonzero unused bits and invalid UTF-8 are rejected.
+- **Swap** exchanges both editors without converting. **Copy Output** copies the current result on request. Editor labels show UTF-8 sizes in bytes, KiB or MiB. Native textareas may normalize pasted CRLF or CR line endings to LF.
+- Input, results and settings stay in this dashboard tab's memory across tool navigation. **Clear** asks before removing content and keeps the current options. Reloading or closing the tab discards all workspaces.
+
+This tool handles text only. It does not import files or preview binary data. Large conversions and rendering long lines may briefly pause editing.
 
 ## JWT Decoder
 
@@ -60,7 +71,8 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 
 ## Project layout
 
-- `tools/developer/` contains JSON Formatter and JWT Decoder, their definitions, lazy React components and tests.
+- `tools/developer/` contains the three utilities, their definitions, lazy React components and tests.
+- `lib/base64.ts` shares alphabet and trailing-bit checks and strict UTF-8 decoding. JWT segments remain unpadded and cannot contain whitespace.
 - `lib/json.ts` contains shared token-preserving JSON processing and object inspection.
 - `core/dashboard.ts` maps dashboard tool IDs to URL fragments and resolves them through the registry.
 - `core/registry/` contains tool metadata types, the registration list, discovery functions and tests.

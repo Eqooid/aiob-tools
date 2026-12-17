@@ -1,10 +1,12 @@
 import { createContext, useContext, useState } from 'react'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import type { Base64Workspace } from '../tools/developer/base64-converter/base64'
 import type { DecodedJwt } from '../tools/developer/jwt-decoder/jwt'
 
 export type ToolWorkspaces = {
   'json-formatter': { input: string; output: string }
   'jwt-decoder': { input: string; decoded?: DecodedJwt }
+  'base64-converter': Base64Workspace
 }
 
 type Workspaces = Partial<ToolWorkspaces>

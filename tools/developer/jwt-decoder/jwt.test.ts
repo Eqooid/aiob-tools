@@ -9,6 +9,15 @@ function encode(text: string) {
 const header = encode('{"alg":"HS256","typ":"JWT","custom":true}')
 const token = header + '.e30.-_8'
 
+it.each(['e30=', 'e3\n0', 'e3\t0', 'e31', 'e+0', 'e/0', '_w'])(
+  'keeps compact payload validation strict after shared decoding extraction %#',
+  body => {
+    const result = decodeJwt(header + '.' + body + '.AA')
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.error).not.toContain(header)
+  },
+)
+
 function inspect(text: string) {
   const result = decodeJwt(text, 0)
   if (!result.ok) throw new Error(result.error)
