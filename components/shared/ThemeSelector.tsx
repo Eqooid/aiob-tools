@@ -41,12 +41,15 @@ export function ThemeSelector() {
       close()
       return
     }
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (open && event.key === 'Escape') {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    // Shift+Tab stays inside the wrapper, so its blur handler won't dismiss the menu.
+    const backToTrigger = event.shiftKey && event.key === 'Tab' && event.target !== trigger.current
+    if (open && (backToTrigger || (!event.shiftKey && event.key === 'Escape'))) {
       event.preventDefault()
       close()
       return
     }
+    if (event.shiftKey) return
     const items = Array.from(menu.current?.querySelectorAll('button') ?? [])
     const index = items.findIndex(item => item === event.target)
     let next: number

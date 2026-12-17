@@ -12,6 +12,8 @@ WXT saves only the preference under `local:themePreference` in the same browser 
 
 To check, open two dashboards, format some JSON and change the theme from the popup. Both tabs should update without losing the input or output. Reopen the popup after a browser restart, then choose System and change the OS appearance.
 
+Open the theme menu with Enter and press Shift+Tab. The menu should close with focus on the theme button. Reopen it and press Tab to continue to the next control. Neither action should change the preference.
+
 ## Favorite tools
 
 Select the star beside a tool in the popup or **All tools** to add it to your favorites. Select a filled star to remove it. Enter and Space also work on the focused star. Open **Favorites** in the dashboard header (`dashboard.html#favorites`) to browse or remove favorites.
