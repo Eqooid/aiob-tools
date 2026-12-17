@@ -6,7 +6,7 @@ import { formatUuid, serialize, type OutputFormat } from './format'
 import { generateBatch, initialWorkspace, type UuidWorkspace } from './uuid'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-const field = 'h-8 rounded-md border bg-surface px-2 text-sm font-medium ' + focus
+const field = 'h-8 rounded-md border border-control-border bg-surface px-2 text-sm font-medium ' + focus
 const options = { uppercase: 'Uppercase', hyphens: 'Hyphens', braces: 'Braces' } as const
 
 // One tab stop for the whole list, even with 1,000 identifiers.

@@ -87,7 +87,7 @@ export default function Base64Converter() {
         <div className="order-last flex flex-wrap items-center gap-3 md:order-none md:ml-2 md:border-l md:pl-4">
           <select
             aria-label="Variant"
-            className={'h-8 cursor-pointer rounded-md border bg-surface px-2 font-medium ' + focus}
+            className={'h-8 cursor-pointer rounded-md border border-control-border bg-surface px-2 font-medium ' + focus}
             value={variant}
             onChange={event => {
               resetFeedback()

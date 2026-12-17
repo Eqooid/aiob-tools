@@ -11,6 +11,7 @@
 
 ### Navigation and preferences
 
+- Stronger borders make the search fields, Base64 variant selector and UUID settings easier to identify in both themes.
 - Search from the popup or use Ctrl+K or Cmd+K in the dashboard. Open tools in dedicated tabs or switch between them in the current dashboard.
 - Keep drafts and results in memory while navigating within a dashboard tab. Reloading or closing the tab discards them.
 - Star frequently used tools and choose System, Light or Dark. Only favorites and appearance persist locally across sessions.

@@ -72,7 +72,7 @@ export function ToolSearch({ ref, favorites, onOpen, onQuickAction, onQueryChang
   return (
     <>
       <div className="flex items-center gap-2">
-        <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border bg-surface px-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+        <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-control-border bg-surface px-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
           <Search size={16} aria-hidden="true" className="text-muted-foreground" />
           <input
             ref={input}
