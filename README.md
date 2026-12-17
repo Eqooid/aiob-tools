@@ -4,6 +4,26 @@ All-in-One Browser Tools is a local-first extension for Google Chrome and Micros
 
 Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder, Base64 Encoder/Decoder and UUID Generator in dashboard tabs. Both pages follow the system color scheme.
 
+## Search tools
+
+Start typing as soon as the popup opens, or choose **Search tools** in the dashboard header from any tool. The popup opens a new dashboard tab. The dashboard palette switches tools in the current tab and preserves each workspace across Back and Forward. Dismissing the palette returns focus without changing the route.
+
+Search matches parts of names and keywords in registration order, ignoring case and surrounding spaces. Underlines show name matches. Keyword matches such as `beautify`, `oauth`, `utf8` and `guid` can find tools even when the name has no matching text.
+
+| Key | Action |
+| --- | --- |
+| Ctrl+K (⌘K on Mac) | Open the dashboard palette, including from an editor |
+| ↑ / ↓ in search | Select the previous or next result, wrapping at either end |
+| Enter in search | Open the selected tool |
+| Escape in popup search | Clear the query first, then let the browser dismiss the popup |
+| Escape in the palette | Close the palette and discard the query |
+| Tab / Shift+Tab | Move between controls, including the active result |
+| Enter / Space on the popup UUID copy button | Generate and copy one UUID v4 without opening a tab |
+
+The shortcut works when the dashboard receives the keystroke. Browsers can reserve it for address-bar search. Use the header search button if that happens. The extension registers no system-wide shortcut.
+
+Each search uses only local registry metadata. Queries stay in the current search interface and are never saved, logged, sent over the network or added to URLs. Search cannot inspect tool workspaces or the clipboard.
+
 ## UUID Generator
 
 Open **UUID Generator** (`dashboard.html#tool/uuid-generator`) or use the copy icon beside it in the popup. **Generate and copy UUID v4** writes one fresh lowercase, hyphenated UUID without braces to the clipboard. It leaves the popup open and dashboard workspaces untouched.
@@ -86,6 +106,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 - `lib/base64.ts` shares alphabet and trailing-bit checks and strict UTF-8 decoding. JWT segments remain unpadded and cannot contain whitespace.
 - `lib/json.ts` contains shared token-preserving JSON processing and object inspection.
 - `core/dashboard.ts` maps dashboard tool IDs to URL fragments and resolves them through the registry.
+- `core/search.ts` and `components/shared/ToolSearch.tsx` share filtering, keyboard selection and highlighting between the popup and the dashboard's `CommandPalette.tsx`.
 - `core/registry/` contains tool metadata types, the registration list, discovery functions and tests.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
@@ -109,7 +130,7 @@ Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(targ
 
 Follow [JSON Formatter's definition](tools/developer/json-formatter/definition.ts). Export metadata with `satisfies ToolDefinition` and a literal loader such as `loadComponent: () => import('./JsonFormatter')`. The component module must export its React component as default. Import the definition into `registry.ts` and add it to `registeredTools`. Duplicate IDs fail at registry creation.
 
-The popup lists dashboard tools as launch targets. Only the dashboard renders them, using React lazy loading and Suspense. Hash values select registered IDs and never supply import paths.
+Registered tools with the `dashboard` interface automatically appear in both search interfaces. Only the dashboard renders tools, using React lazy loading and Suspense. Hash values select registered IDs and never supply import paths.
 
 For an optional popup action, add a `quickAction` with an accessible `label`, Lucide `icon` and async `execute()` returning `{ message, error }`. Follow [UUID Generator](tools/developer/uuid-generator/definition.ts). Keep the action independent of dashboard UI and start clipboard writes directly during activation.
 

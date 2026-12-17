@@ -3,6 +3,7 @@ import { Component, lazy, Suspense, useSyncExternalStore, type ReactNode } from 
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { dashboardTools, resolveTool, toolHash } from '@/core/dashboard'
+import { CommandPalette } from './CommandPalette'
 
 const components = new Map(dashboardTools.map(tool => [tool.id, lazy(tool.loadComponent)]))
 
@@ -40,7 +41,7 @@ function Catalog() {
           className="flex items-center gap-3 border-b px-2 py-3 first-of-type:border-t hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
         >
           <tool.icon size={20} className="text-primary" aria-hidden="true" />
-          <span className="flex-1 font-medium">
+          <span className="min-w-0 flex-1 font-medium wrap-anywhere">
             {tool.name}
             <span className="block text-[13px] font-normal text-muted-foreground">{tool.description}</span>
           </span>
@@ -58,17 +59,18 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b bg-surface px-4 py-3 sm:px-6">
+      <header className="flex flex-wrap items-center gap-2 border-b bg-surface px-4 py-2 sm:px-6">
         <Brand />
         <span className="ml-2 border-l pl-4 text-muted-foreground">
           {hash ? <a href="#" className="hover:underline focus-visible:outline-primary">All tools</a> : 'Dashboard'}
         </span>
         {tool && (
           <>
-            <ChevronRight size={16} className="hidden text-muted-foreground min-[400px]:block" aria-hidden="true" />
-            <h1 className="text-base font-semibold max-[400px]:w-full">{tool.name}</h1>
+            <ChevronRight size={16} className="hidden text-muted-foreground min-[520px]:block" aria-hidden="true" />
+            <h1 className="text-base font-semibold wrap-anywhere max-[520px]:order-last max-[520px]:w-full">{tool.name}</h1>
           </>
         )}
+        <CommandPalette />
       </header>
       {!hash ? (
         <main><Catalog /></main>
