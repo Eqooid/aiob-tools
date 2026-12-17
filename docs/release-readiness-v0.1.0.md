@@ -1,6 +1,12 @@
 # Aiob Tools v0.1.0 release readiness
 
-**GO for personal use on the tested browsers.** The candidate remains unreleased. The original T10 audit found two Minor issues and no Critical or Major defects. T10a resolved T10-02. T10-01 remains open.
+**GO for personal use on the tested browsers.** The T10 audit and T10a remediation are complete. No Critical or Major defects were found. T10-02 is resolved. T10-01 is accepted as a minor limitation. System colors may briefly appear before a saved preference loads.
+
+## T11 release preparation
+
+The project owner reported that the final manual smoke test passed after T10a. The browser observations and measurements below are historical T10 and T10a evidence. The T11 clean build and automated checks are recorded separately from the owner's manual review.
+
+The candidate starts at `3a45f0766061d986487c99dfd5ebc4d0e7fd8bd8` with release documentation changes only. See the [GitHub Release notes](releases/v0.1.0.md). The candidate is untagged and unpublished. Use the accompanying `SHA256SUMS.txt` for the candidate ZIP. Earlier checksums below apply only to their respective builds.
 
 ## Candidate and verification
 
@@ -101,11 +107,11 @@ Type checking, all 396 tests in 13 files, build and ZIP passed. Both browsers pa
 
 **Separate T10a build** — 347,690 bytes unpacked and 117,711 bytes zipped. ZIP SHA-256 is `7bf6c0c0b13b132afae7704e4958ba5f67cd4b800323418392c270db058b6a9a`.
 
-## Remaining manual smoke check
+## Manual smoke checklist for future verification
 
 1. Load the verified directory in each regular desktop browser. Check toolbar placement, actual first paint with opposing OS colors, and keyboard behavior at your preferred zoom.
 2. Use synthetic data in each utility. Paste copied results into a disposable editor and check clipboard denial under your browser policy.
 3. With a screen reader, check search counts, menu selection, favorite removal focus, validation errors and palette dismissal. Check Cmd+K on macOS if used.
 4. Restart with favorites and a theme override. Check both preferences and confirm a newly opened dashboard has empty drafts.
 
-These checks complement the automated evidence. Publication, signing, tagging and store submission remain outside this review.
+These checks complement the automated evidence. Owner confirmation covers the overall smoke test. Individual assistive technology and platform checks are not independently confirmed by that report.

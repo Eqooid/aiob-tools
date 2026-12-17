@@ -2,9 +2,36 @@
 
 All-in-One Browser Tools is a local-first extension for Google Chrome and Microsoft Edge.
 
-Version 0.1.0 is in development. The popup launches JSON Formatter, JWT Decoder, Base64 Encoder/Decoder and UUID Generator in dashboard tabs.
+**Version 0.1.0** is the first stable version of Aiob Tools. Use the popup to launch JSON Formatter, JWT Decoder, Base64 Encoder/Decoder or UUID Generator. The full-page dashboard lets you switch tools without losing drafts in that tab. Processing runs locally without an account or backend.
 
 Built with WXT, Manifest V3, React, strict TypeScript, Tailwind CSS, shadcn/ui and Lucide React. The project uses pnpm and Vitest. See the [changelog](CHANGELOG.md) and [v0.1.0 readiness review](docs/release-readiness-v0.1.0.md).
+
+## Install from a GitHub Release
+
+1. On the [GitHub Releases page](https://github.com/Eqooid/aiob-tools/releases), open **Aiob Tools v0.1.0** when available. Download `aiob-tools-0.1.0-chrome.zip` from **Assets** for either browser. GitHub's automatic **Source code** archives require a build.
+2. Optionally download `SHA256SUMS.txt` to the same directory and verify the ZIP using the commands below. If the hash differs, stop and download the files again.
+3. Extract the ZIP into a permanent local folder. Keep this folder available while the extension is installed.
+4. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and choose **Load unpacked**.
+5. Select the extracted folder containing `manifest.json`. Pin Aiob Tools to the toolbar if desired.
+
+### Verify the download
+
+In Windows PowerShell, compare the hash with the first field of `SHA256SUMS.txt`, ignoring letter case.
+
+```powershell
+Get-FileHash .\aiob-tools-0.1.0-chrome.zip -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+On Linux, run this from the directory containing both files and check for `OK`.
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+### Update an unpacked installation
+
+Copy any drafts you need before reloading. Download and extract the new production ZIP separately, then back up the existing extension folder if needed. Replace its contents with the new build at the same path. In the same browser profile, select **Reload** on the extension management page, reopen the dashboard and check favorites and appearance. Avoid uninstalling during updates because removal can delete local preferences.
 
 ## Appearance
 
@@ -92,16 +119,20 @@ Each dashboard tab keeps its own input and output in memory. Returning through *
 
 Large documents can briefly block editing. Formatting stops if indentation alone would exceed 16 Mi characters. Error locations depend on the browser. Comments, trailing commas and JSON5 are unsupported.
 
-## Setup
+## Install from source
 
 Use Node.js 24 LTS and pnpm 10.34.10. The project also accepts Node 22.12+ within the 22.x line or Node 26+. With Corepack installed, you can substitute `corepack pnpm` for `pnpm` in each command to use the pinned version.
 
 ```sh
+git clone https://github.com/Eqooid/aiob-tools.git
+cd aiob-tools
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm build
 ```
 
-Installation generates WXT types in `.wxt/`. Keep the development server running. If WXT asks you to load the extension manually, follow the steps below with `.output/chrome-mv3-dev/`. Stop the server with Ctrl+C.
+Once the release tag exists, run `git switch --detach v0.1.0` after cloning and before installing to build that exact version. Load the production directory as described below.
+
+For development, run `pnpm dev` after installation. Installation generates WXT types in `.wxt/`. Keep the development server running. If WXT asks you to load the extension manually, follow the steps below with `.output/chrome-mv3-dev/`. Stop the server with Ctrl+C.
 
 ## Checks and packaging
 

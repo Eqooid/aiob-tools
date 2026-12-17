@@ -1,18 +1,30 @@
 # Changelog
 
-## 0.1.0 — Unreleased
+## 0.1.0 — Planned for 2026-12-18
 
-### Tools
+Confirm the date before publication and update it if the release moves.
 
+### Added
+
+- Launch tools from the popup or browse the catalog in the full-page dashboard. Search by name or keyword and open the command palette with Ctrl+K or Cmd+K.
 - Format, minify and validate JSON while preserving numeric tokens, escapes and duplicate keys.
-- Inspect JWT headers, payloads and registered claims locally. Signatures are not verified.
+- Inspect JWT headers, payloads and registered claims locally.
 - Encode and decode UTF-8 text with Base64 or Base64URL.
 - Generate batches of up to 1,000 UUIDs using v4 or v7 and copy them in multiple formats. Generate and copy a single v4 UUID directly from the popup.
+- Star frequently used tools and choose System, Light or Dark. Preferences update across the popup and open dashboards.
+- Keep drafts and results in memory while switching tools in a dashboard tab.
 
-### Navigation and preferences
+### Accessibility
 
 - Stronger borders make the search fields, Base64 variant selector and UUID settings easier to identify in both themes.
-- Search from the popup or use Ctrl+K or Cmd+K in the dashboard. Open tools in dedicated tabs or switch between them in the current dashboard.
-- Keep drafts and results in memory while navigating within a dashboard tab. Reloading or closing the tab discards them.
-- Star frequently used tools and choose System, Light or Dark. Only favorites and appearance persist locally across sessions.
-- Use the keyboard to clear popup searches, move between remaining favorites after removal and leave the theme menu with Tab or Shift+Tab.
+- Navigate by keyboard with visible focus. Focus returns to a nearby control after removing a favorite or dismissing a menu.
+
+### Privacy
+
+- Tools process data locally. The only permission, `storage`, saves favorite IDs and the theme preference in the current profile.
+
+### Known limitations
+
+- System colors can briefly appear while the saved theme loads.
+- Decoding a JWT does not verify its signature.
+- Reloading or closing the dashboard discards its workspaces.
