@@ -1,8 +1,6 @@
 # Changelog
 
-## 0.1.0 — Planned for 2026-12-18
-
-Confirm the date before publication and update it if the release moves.
+## 0.1.0 — 2026-12-18
 
 ### Added
 

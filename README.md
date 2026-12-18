@@ -8,7 +8,7 @@ Built with WXT, Manifest V3, React, strict TypeScript, Tailwind CSS, shadcn/ui a
 
 ## Install from a GitHub Release
 
-1. On the [GitHub Releases page](https://github.com/Eqooid/aiob-tools/releases), open **Aiob Tools v0.1.0** when available. Download `aiob-tools-0.1.0-chrome.zip` from **Assets** for either browser. GitHub's automatic **Source code** archives require a build.
+1. Open [Aiob Tools v0.1.0](https://github.com/Eqooid/aiob-tools/releases/tag/v0.1.0) and download `aiob-tools-0.1.0-chrome.zip` from **Assets** for either browser. GitHub's automatic **Source code** archives require a build.
 2. Optionally download `SHA256SUMS.txt` to the same directory and verify the ZIP using the commands below. If the hash differs, stop and download the files again.
 3. Extract the ZIP into a permanent local folder. Keep this folder available while the extension is installed.
 4. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and choose **Load unpacked**.
@@ -130,7 +130,7 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-Once the release tag exists, run `git switch --detach v0.1.0` after cloning and before installing to build that exact version. Load the production directory as described below.
+Run `git switch --detach v0.1.0` after cloning and before installing to build that exact version. Load the production directory as described below.
 
 For development, run `pnpm dev` after installation. Installation generates WXT types in `.wxt/`. Keep the development server running. If WXT asks you to load the extension manually, follow the steps below with `.output/chrome-mv3-dev/`. Stop the server with Ctrl+C.
 

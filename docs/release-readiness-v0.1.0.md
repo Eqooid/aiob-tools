@@ -6,7 +6,7 @@
 
 The project owner reported that the final manual smoke test passed after T10a. The browser observations and measurements below are historical T10 and T10a evidence. The T11 clean build and automated checks are recorded separately from the owner's manual review.
 
-The candidate starts at `3a45f0766061d986487c99dfd5ebc4d0e7fd8bd8` with release documentation changes only. See the [GitHub Release notes](releases/v0.1.0.md). The candidate is untagged and unpublished. Use the accompanying `SHA256SUMS.txt` for the candidate ZIP. Earlier checksums below apply only to their respective builds.
+The T11 candidate was based on `3a45f0766061d986487c99dfd5ebc4d0e7fd8bd8` with release documentation changes only. See the [GitHub Release notes](releases/v0.1.0.md). T11 covered preparation only. Verify the final ZIP using `SHA256SUMS.txt` from the [v0.1.0 release](https://github.com/Eqooid/aiob-tools/releases/tag/v0.1.0). Earlier checksums below apply only to their respective builds.
 
 ## Candidate and verification
 
