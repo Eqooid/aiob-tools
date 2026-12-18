@@ -33,9 +33,21 @@ sha256sum -c SHA256SUMS.txt
 
 Copy any drafts you need before reloading. Download and extract the new production ZIP separately, then back up the existing extension folder if needed. Replace its contents with the new build at the same path. In the same browser profile, select **Reload** on the extension management page, reopen the dashboard and check favorites and appearance. Avoid uninstalling during updates because removal can delete local preferences.
 
+## Side Panel (unreleased)
+
+Use a development or local production build for this feature. The published v0.1.0 ZIP contains the popup and dashboard only.
+
+On a regular web page, click the Aiob Tools toolbar icon and choose **Open Side Panel**. **Current Page** follows the active tab in that window. It hides previous details during loading and shows the available title, hostname, full HTTP or HTTPS URL, protocol and status once navigation settles. **Copy URL** copies the full address, including query parameters and fragments, to the system clipboard. Check for private information before sharing it.
+
+The `sidePanel` permission opens the browser's panel. Invoking the toolbar action can grant temporary `activeTab` access for that tab and origin. The grant can survive same-origin navigation but ends on a different origin or tab closure. Switching tabs does not grant access. Click the toolbar icon again on the desired tab, dismiss the popup and select **Refresh page information** in the panel. Refresh only reads metadata. It neither reloads the site nor grants permission.
+
+Browser settings, extension pages and other protected contexts may withhold metadata even after invocation. The panel hides unsupported schemes and addresses containing credentials. Aiob Tools keeps the current metadata in memory, never saves or sends it, and does not inspect page content.
+
+To smoke test in Chrome and Edge, switch between two tabs, navigate within and across origins, and close the active tab. Check that old details disappear and that each window follows its own tab. Verify copying with a non-sensitive URL, then check that **Open Dashboard** works and the theme stays synchronized across all three interfaces.
+
 ## Appearance
 
-Use the monitor, sun or moon button in either header. **System** (default) follows the operating system automatically. **Light** and **Dark** override it. Use the arrow keys to move, Enter or Space to choose, and Escape to close the menu without clearing a popup search.
+Use the monitor, sun or moon button in the header. **System** (default) follows the operating system automatically. **Light** and **Dark** override it. Use the arrow keys to move, Enter or Space to choose, and Escape to close the menu without clearing a popup search.
 
 WXT saves only the preference under `local:themePreference` in the same browser profile. Open dashboards and the popup follow changes automatically. Startup uses system colors until storage responds, so a slow read may briefly show them before an override applies.
 
@@ -171,17 +183,18 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 - `core/favorites.ts` validates IDs and serializes toggles with a Web Lock shared by extension pages. `hooks/useFavorites.ts` subscribes once per visible list and displays confirmed changes.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
+- `entrypoints/sidepanel/` renders Current Page using the window-scoped tab observer in `core/active-tab.ts`.
 - `components/` contains the shared identity and a customized shadcn/ui Button. `components.json` configures aliases and `lib/utils.ts` merges classes.
 - `assets/styles/globals.css` defines shared Tailwind CSS v4 tokens and native color schemes.
 - `public/icon/` contains local PNG icons.
-- `wxt.config.ts` configures WXT, React, Vite, Tailwind and Manifest V3. Both pages use Lucide React icons.
+- `wxt.config.ts` configures WXT, React, Vite, Tailwind and Manifest V3. All interfaces use Lucide React icons.
 
 ## Tool registry
 
 The production `toolRegistry` in `core/registry/registry.ts` reads an explicit list of tools defined in source code. Each `ToolDefinition` in `types.ts` has a stable kebab-case ID, display name, description, category, Lucide icon reference, keywords, supported execution interfaces and a typed `loadComponent` function. All fields are readonly.
 
 - Categories include `developer`, `browser`, `inspector`, `network`, `content`, `media`, `productivity` and `ai`.
-- Interfaces include `popup`, `dashboard` and `sidepanel`. The last is a metadata value only.
+- Interfaces include `popup`, `dashboard` and `sidepanel`. Current Page runs independently of the tool registry.
 
 Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(target)` on `toolRegistry` to list tools in registration order. `getToolById(id)` matches an exact, case-sensitive ID and returns `undefined` when absent.
 
@@ -203,7 +216,7 @@ To retain a draft across navigation, add the tool's stable ID and state shape to
 
 ## Privacy and limitations
 
-The production extension requests only `storage`. WXT saves favorite tool IDs under `local:favoriteToolIds` and the selected appearance under `local:themePreference` in local extension storage. Both preferences survive restarts and normal updates in the same browser profile. Open pages observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove both preferences.
+Published v0.1.0 requests only `storage`. The unreleased build also requests `sidePanel` and `activeTab` as described above. WXT saves favorite tool IDs under `local:favoriteToolIds` and the selected appearance under `local:themePreference` in local extension storage. Both preferences survive restarts and normal updates in the same browser profile. Open pages observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove both preferences.
 
 Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, content scripts, background worker, analytics or external requests.
 

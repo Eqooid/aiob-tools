@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Open a window-specific Side Panel from the popup to view the current page title, hostname, URL, protocol and loading status. Refresh the details or copy the URL on request.
+- The development build adds `sidePanel` and temporary `activeTab` access. Page information stays in memory.
+
 ## 0.1.0 — 2026-12-18
 
 ### Added

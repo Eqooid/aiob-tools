@@ -1,5 +1,6 @@
-import { ArrowUpRight } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { ArrowUpRight, PanelRightOpen } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { browser } from 'wxt/browser'
 import type { ToolQuickAction } from '@/core/registry/types'
 import { ThemeSelector } from '@/components/shared/ThemeSelector'
 import { Brand } from '@/components/Brand'
@@ -14,6 +15,31 @@ export default function App() {
   const [feedback, setFeedback] = useState<{ message: string; error: boolean }>()
   const revision = useRef(0)
   const search = useRef<ToolSearchHandle>(null)
+  const [windowId, setWindowId] = useState<number | null>()
+
+  // Resolve the window ahead of time so open() runs directly in the click gesture.
+  useEffect(() => {
+    let disposed = false
+    browser.windows.getCurrent().then(
+      win => { if (!disposed) setWindowId(win.id ?? null) },
+      () => { if (!disposed) setWindowId(null) },
+    )
+    return () => { disposed = true }
+  }, [])
+
+  async function openPanel() {
+    const current = ++revision.current
+    setFeedback(undefined)
+    if (windowId == null || !browser.sidePanel?.open) {
+      setFeedback({ error: true, message: 'Side Panel is unavailable in this window.' })
+      return
+    }
+    try {
+      await browser.sidePanel.open({ windowId })
+    } catch {
+      if (current === revision.current) setFeedback({ error: true, message: 'Could not open Side Panel.' })
+    }
+  }
 
   async function run(action: ToolQuickAction) {
     const current = ++revision.current
@@ -62,6 +88,10 @@ export default function App() {
         <Button className="w-full" onClick={() => handleOpen()}>
           Open Dashboard
           <ArrowUpRight aria-hidden="true" size={16} />
+        </Button>
+        <Button variant="secondary" disabled={windowId === undefined} onClick={openPanel}>
+          Open Side Panel
+          <PanelRightOpen aria-hidden="true" size={16} />
         </Button>
       </main>
     </div>
