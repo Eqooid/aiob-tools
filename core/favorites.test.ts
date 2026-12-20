@@ -12,6 +12,13 @@ const uuid = 'uuid-generator'
 const key = 'local:favoriteToolIds'
 const ids = dashboardTools.map(tool => tool.id)
 
+it('can prioritize Text Diff in the popup without changing typed searches', () => {
+  const favorite = favoriteIds(['text-diff', 'page-inspector'])
+  expect(favorite).toEqual(['text-diff'])
+  expect(orderPopupTools(dashboardTools, favorite, '')[0]?.id).toBe('text-diff')
+  expect(orderPopupTools(searchDashboard('text'), favorite, 'text')).toEqual(searchDashboard('text'))
+})
+
 it.each([undefined, null, 123, 'jwt-decoder', { id: jwt }, false])('ignores malformed or missing %j', value => {
   expect(favoriteIds(value)).toEqual([])
 })

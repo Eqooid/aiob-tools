@@ -5,6 +5,16 @@ import type { ToolDefinition } from './types'
 import { resolveTool } from '../dashboard'
 import { searchDashboard } from '../search'
 
+it('discovers Text Diff through dashboard search and keeps its editor dashboard-only', () => {
+  const tool = toolRegistry.getToolById('text-diff')
+  expect(tool).toMatchObject({ name: 'Text Diff', category: 'developer', interfaces: ['dashboard'], loadComponent: expect.any(Function) })
+  expect(resolveTool('#tool/text-diff')).toBe(tool)
+  expect(toolRegistry.getToolsByInterface('sidepanel')).not.toContain(tool)
+  for (const query of ['diff', 'Compare', 'original', 'modified', 'configuration']) {
+    expect(searchDashboard(query)).toContain(tool)
+  }
+})
+
 it('keeps Page Inspector exclusive to the Side Panel', () => {
   const tool = toolRegistry.getToolById('page-inspector')
   expect(tool).toMatchObject({ category: 'inspector', interfaces: ['sidepanel'] })

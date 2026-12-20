@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compare texts locally in the dashboard with Text Diff. Review aligned changes, line numbers and final newline differences, then return to editing without losing either draft.
 - Fixed Page Inspector counts for whitespace-padded form methods, input types, lazy loading and new-tab targets. Link tokens and URLs now preserve nonbreaking spaces.
 - Expand Headings, Links, Images, Forms and Iframes in Page Inspector. Copy JSON includes the heading outline, aggregate counts and partial-result flags. No additional permissions are required.
 - Inspect document, standard HTML, Open Graph and Twitter Card metadata in the Side Panel. Use Inspect Again for dynamic pages and Copy JSON to export a formatted snapshot.

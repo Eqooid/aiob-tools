@@ -21,6 +21,11 @@ it('opens the packaged dashboard in one new tab', async () => {
   expect(create).toHaveBeenCalledExactlyOnceWith({ url: 'resolved-dashboard-url' })
 })
 
+it('opens Text Diff in the dashboard from the popup', async () => {
+  await openDashboard('text-diff')
+  expect(create).toHaveBeenCalledExactlyOnceWith({ url: 'resolved-dashboard-url#tool/text-diff' })
+})
+
 it('opens the UUID dashboard route independently of its quick action', async () => {
   await openDashboard('uuid-generator')
   expect(create).toHaveBeenCalledExactlyOnceWith({ url: 'resolved-dashboard-url#tool/uuid-generator' })

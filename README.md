@@ -113,6 +113,18 @@ The shortcut works when the dashboard receives the keystroke. Browsers can reser
 
 Each search uses only local registry metadata. Queries stay in the current search interface and are never saved, logged, sent over the network or added to URLs. Search cannot inspect tool workspaces or the clipboard.
 
+## Text Diff (unreleased)
+
+In a local build, search for **Text Diff** in the popup or dashboard, or open `dashboard.html#tool/text-diff`. Paste the earlier text into **Original** and the newer text into **Modified**. Either side can be empty. Each editor shows logical lines and Unicode code points. Its **Copy** button writes just that editor's text to the clipboard.
+
+Select **Compare** to see numbered lines side by side. The panes scroll together vertically and independently across long lines. A minus marks a deletion and a plus marks an addition. Replacements count toward both totals. Each uninterrupted block of edits counts as one change. Unnumbered spaces align unequal blocks. For results over 250 rows, use the page controls to see the entire comparison.
+
+Comparison preserves case, spaces, tabs and blank lines. Browsers can normalize line endings in textareas. The comparison treats CRLF, CR and LF alike. A final newline terminates the last line without creating an extra one. A change in its presence is marked in the viewer.
+
+**Edit** returns to the two documents. **Swap** exchanges them and discards the result. **Clear** asks before removing both texts. Switching tools keeps the documents and completed result in memory in that dashboard tab. Reloading or closing the tab discards them. Text Diff sends nothing to a server and needs no website access.
+
+Each input can contain up to 1 MiB of UTF-8 text and 20,000 logical lines. A local worker runs [jsdiff](https://github.com/kpdecker/jsdiff) only on request. It allows up to 2,000 inserted and deleted lines combined, or 20,000 when one side is empty. The engine has a one-second time budget and the dashboard stops the worker after three seconds. If a limit is reached, both documents remain editable. Try comparing smaller sections.
+
 ## UUID Generator
 
 Open **UUID Generator** (`dashboard.html#tool/uuid-generator`) or use the copy icon beside it in the popup. **Generate and copy UUID v4** writes one fresh lowercase, hyphenated UUID without braces to the clipboard. It leaves the popup open and dashboard workspaces untouched.
@@ -202,7 +214,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 
 ## Project layout
 
-- `tools/developer/` contains the four utilities, their definitions, lazy React components and tests.
+- `tools/developer/` contains the developer utilities, their definitions, lazy React components and tests.
 - `lib/base64.ts` shares alphabet and trailing-bit checks and strict UTF-8 decoding. JWT segments remain unpadded and cannot contain whitespace.
 - `lib/json.ts` contains shared token-preserving JSON processing and object inspection.
 - `core/dashboard.ts` maps dashboard tool IDs to URL fragments and resolves them through the registry.
@@ -246,7 +258,7 @@ To retain a draft across navigation, add the tool's stable ID and state shape to
 
 Published v0.1.0 requests only `storage`. The unreleased build also requests `sidePanel`, `activeTab` and `scripting` as described above. WXT saves favorite tool IDs under `local:favoriteToolIds` and the selected appearance under `local:themePreference` in local extension storage. Both preferences survive restarts and normal updates in the same browser profile. Open pages observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove both preferences.
 
-Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, persistent content scripts, background worker, analytics or external requests.
+Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, persistent content scripts, extension service worker, analytics or external requests.
 
 WXT adds a worker, localhost access, development CSP settings and the tabs permission for local reloading in development. Use the production directory for permission checks.
 
