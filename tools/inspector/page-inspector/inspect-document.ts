@@ -141,7 +141,13 @@ export function inspectDocument(expectedUrl: string, allowed: typeof fields): Do
     if (raw === null) return null
     attributeSpace -= raw.length
     if (raw.length > 8192 || attributeSpace < 0) throw limit
-    return raw.trim()
+    // HTML keywords match the entire declaration, including any surrounding whitespace.
+    return raw
+  }
+
+  function urlAttribute(element: Element, key: 'href' | 'src') {
+    // Strip leading ASCII whitespace for empty and fragment checks. URL handles trailing spaces.
+    return attribute(element, key)?.replace(/^[\t\n\f\r ]+/, '') ?? null
   }
 
   function destination(raw: string | null) {
@@ -158,14 +164,14 @@ export function inspectDocument(expectedUrl: string, allowed: typeof fields): Do
   }
 
   function link(element: Element) {
-    const href = attribute(element, 'href')
+    const href = urlAttribute(element, 'href')
     if (href === null) return
     const target = attribute(element, 'target')
     const rel = attribute(element, 'rel')
     const fragment = href.startsWith('#')
     const url = fragment ? undefined : destination(href)
     links.total++
-    if (target?.toLowerCase() === '_blank') links.newTab++
+    if (target && /^_blank$/i.test(target)) links.newTab++
     if (rel && /(?:^|[\t\n\f\r ])nofollow(?:$|[\t\n\f\r ])/i.test(rel)) links.nofollow++
     if (fragment) links.fragment++
     else if (/^mailto:/i.test(href)) links.email++
@@ -187,10 +193,11 @@ export function inspectDocument(expectedUrl: string, allowed: typeof fields): Do
   }
 
   function countImage(element: Element) {
-    const alt = attribute(element, 'alt')
+    const alt = attribute(element, 'alt')?.trim() ?? null
     const lazy = attribute(element, 'loading')?.toLowerCase() === 'lazy'
     const positive = /^0*[1-9]\d*$/
-    const sized = positive.test(attribute(element, 'width') ?? '') && positive.test(attribute(element, 'height') ?? '')
+    const sized = positive.test(attribute(element, 'width')?.trim() ?? '') &&
+      positive.test(attribute(element, 'height')?.trim() ?? '')
     images.total++
     if (alt === null) images.missingAlt++
     else if (alt) images.withAlt++
@@ -201,8 +208,8 @@ export function inspectDocument(expectedUrl: string, allowed: typeof fields): Do
   }
 
   function frame(element: Element) {
-    const url = element.hasAttribute('srcdoc') ? undefined : destination(attribute(element, 'src'))
-    const titled = !!attribute(element, 'title')
+    const url = element.hasAttribute('srcdoc') ? undefined : destination(urlAttribute(element, 'src'))
+    const titled = !!attribute(element, 'title')?.trim()
     iframes.total++
     if (!url) iframes.other++
     else if (url.origin === page.origin) iframes.sameOrigin++
@@ -244,7 +251,8 @@ export function inspectDocument(expectedUrl: string, allowed: typeof fields): Do
   function visit(element: Element) {
     const tag = element instanceof HTMLFormElement ? 'form' : element.localName
     if (!control && (tag === 'button' || tag === 'output')) control = element
-    const editable = attribute(element, 'contenteditable')?.toLowerCase()
+    // Conservatively exclude even malformed, padded editable declarations.
+    const editable = attribute(element, 'contenteditable')?.trim().toLowerCase()
     if (editable === '' || editable === 'true' || editable === 'plaintext-only') return false
     if (!(element instanceof HTMLFormElement) && element.namespaceURI !== 'http://www.w3.org/1999/xhtml') return !excluded.has(tag)
     if (/^h[1-6]$/.test(tag)) startHeading(element, tag as keyof typeof headings.counts)

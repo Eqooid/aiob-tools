@@ -169,6 +169,20 @@ it('copies aggregate structure without private declarations or control text', as
   expect(json).toContain('Public')
 })
 
+it('excludes padded password and hidden values from the snapshot and copied JSON', async () => {
+  const snapshot = inspect([tag('form', { method: ' post ' },
+    tag('input', { type: ' password ', value: sentinel + '_PASSWORD' }),
+    tag('input', { type: 'hidden', value: sentinel + '_TOKEN' }),
+  )])
+  expect(JSON.stringify(snapshot)).not.toContain(sentinel)
+  execute.mockResolvedValueOnce([{ frameId: 0, result: snapshot }])
+  await session.inspect()
+  await session.copy()
+  const json = writeText.mock.calls[0]![0]
+  expect(json).not.toContain(sentinel)
+  expect(JSON.parse(json).structure.forms).toMatchObject({ get: 1, inputs: 2, passwordInputs: 0 })
+})
+
 it('rejects snapshots missing structure and unexpected top-level data', () => {
   const { structure, ...old } = result
   expect(validSnapshot(old, tab.url)).toBe(false)

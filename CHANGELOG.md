@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed Page Inspector counts for whitespace-padded form methods, input types, lazy loading and new-tab targets. Link tokens and URLs now preserve nonbreaking spaces.
 - Expand Headings, Links, Images, Forms and Iframes in Page Inspector. Copy JSON includes the heading outline, aggregate counts and partial-result flags. No additional permissions are required.
 - Inspect document, standard HTML, Open Graph and Twitter Card metadata in the Side Panel. Use Inspect Again for dynamic pages and Copy JSON to export a formatted snapshot.
 - Add `scripting` for manual, read-only inspection of the authorized main frame. Snapshots stay in memory and clear on detected navigation or access changes.

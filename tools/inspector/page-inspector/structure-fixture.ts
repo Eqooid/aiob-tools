@@ -35,9 +35,12 @@ class FixtureElement {
   get contentWindow(): never { throw Error('Read frame window') }
 }
 
+class FixtureForm extends FixtureElement {}
+
 type Child = FixtureElement | string
 export function tag(name: string, attrs: Record<string, string> = {}, ...children: Child[]) {
-  return new FixtureElement(name, attrs, children)
+  const ElementClass = name === 'form' ? FixtureForm : FixtureElement
+  return new ElementClass(name, attrs, children)
 }
 
 // Only implement the cursor operations used by the injected reader.
@@ -63,7 +66,7 @@ function createTreeWalker(root: FixtureElement) {
 export const url = 'https://a.test/'
 export function inspect(children: Child[], overrides = {}) {
   vi.stubGlobal('Element', FixtureElement)
-  vi.stubGlobal('HTMLFormElement', class {})
+  vi.stubGlobal('HTMLFormElement', FixtureForm)
   vi.stubGlobal('Text', FixtureText)
   vi.stubGlobal('document', {
     URL: url, baseURI: url, body: tag('body', {}, ...children), createTreeWalker, ...overrides,
