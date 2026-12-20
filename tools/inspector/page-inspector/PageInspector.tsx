@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { observeActiveTab, type PageState, type ReadyPage } from '@/core/active-tab'
 import { inspectionSession, type InspectionState } from './page-inspector'
 import { fields, type PageInspection } from './types'
+import { StructureOverview } from './StructureOverview'
 
 const messages = {
   loading: ['Loading page information…', ''],
@@ -142,6 +143,7 @@ function Page({ page, observer, epoch, restoreFocus }: {
         </dl>
       </details>
       {snapshot && <Metadata snapshot={snapshot} />}
+      {snapshot && <StructureOverview structure={snapshot.structure} />}
     </div>
   )
 }

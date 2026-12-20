@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser'
 import type { observeActiveTab, ReadyPage } from '../../../core/active-tab'
 import { inspectDocument } from './inspect-document'
 import { fields, type DocumentSnapshot, type PageInspection } from './types'
+import { validStructure } from './validate-structure'
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -27,9 +28,9 @@ function validFields(value: unknown, keys: readonly string[]) {
 }
 
 export function validSnapshot(value: unknown, url: string): value is DocumentSnapshot {
-  if (!record(value) || Object.keys(value).length !== 5 ||
+  if (!record(value) || Object.keys(value).length !== 6 || !validStructure(value.structure) ||
       typeof value.truncated !== 'boolean' || typeof value.omittedUrls !== 'boolean') return false
-  const { overview, metadata, social } = value
+  const { overview, metadata, social, structure, ...flags } = value
   if (!record(overview) || overview.url !== url || Object.keys(overview).length !== 5 ||
       !validFields(overview, ['url', 'title', 'language', 'charset', 'doctype']) ||
       !validFields(metadata, [...fields.metadata, 'canonical', 'icon']) ||
@@ -39,7 +40,10 @@ export function validSnapshot(value: unknown, url: string): value is DocumentSna
   return validFields(graph, fields.openGraph) && Array.isArray(images) && images.length <= 10 &&
     images.every(image => record(image) && typeof image.url === 'string' &&
       validFields(image, ['url', 'alt', 'width', 'height'])) &&
-    new TextEncoder().encode(JSON.stringify(value)).length <= 128 * 1024
+    new TextEncoder().encode(JSON.stringify({ overview, metadata, social, ...flags })).length <= 128 * 1024 &&
+    new TextEncoder().encode(JSON.stringify({
+      ...value, overview: { ...overview, hostname: new URL(url).hostname, protocol: 'HTTPS', status: 'Complete' },
+    }, null, 2)).length <= 256 * 1024
 }
 
 export type InspectionState = {

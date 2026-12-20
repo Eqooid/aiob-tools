@@ -3,6 +3,7 @@ import { observeActiveTab, type ReadyPage } from '../../../core/active-tab'
 import { inspectDocument } from './inspect-document'
 import { inspectionSession, type InspectionState, validSnapshot } from './page-inspector'
 import { fields } from './types'
+import { inspect, sentinel, tag } from './structure-fixture'
 
 const api = vi.hoisted(() => {
   function event() {
@@ -20,9 +21,11 @@ vi.mock('wxt/browser', () => ({ browser: api }))
 
 const tab = { id: 7, windowId: 3, active: true, url: 'https://a.test/', status: 'complete' }
 const result = {
+  structure: inspect([tag('h1', {}, 'Heading')]).structure,
   overview: { title: '<b>🌍</b>', url: tab.url, charset: 'UTF-8', language: '', doctype: '' },
   metadata: {}, social: { openGraph: { images: [] }, twitter: {} }, truncated: false, omittedUrls: false,
 }
+vi.unstubAllGlobals()
 const frames = [{ frameId: 0, documentId: 'doc', result }]
 const execute = api.scripting.executeScript
 const writeText = vi.fn()
@@ -148,6 +151,36 @@ it('drops clipboard feedback after navigation', async () => {
   pending.resolve()
   await work
   expect(rendered).toHaveBeenLastCalledWith(expect.objectContaining({ busy: 'copy' }))
+})
+
+it('copies aggregate structure without private declarations or control text', async () => {
+  const snapshot = inspect([
+    tag('h1', {}, 'Public', tag('textarea', {}, sentinel), tag('span', { contenteditable: '' }, sentinel)),
+    tag('form', { action: sentinel }, tag('input', { type: 'hidden', value: sentinel })),
+    tag('iframe', { srcdoc: sentinel, src: sentinel, title: sentinel }),
+    tag('img', { src: sentinel, alt: sentinel }), tag('a', { href: sentinel }),
+  ])
+  execute.mockResolvedValueOnce([{ frameId: 0, result: snapshot }])
+  await session.inspect()
+  await session.copy()
+  const json = writeText.mock.calls[0]![0]
+  expect(JSON.parse(json).structure).toEqual(snapshot.structure)
+  expect(json).not.toContain(sentinel)
+  expect(json).toContain('Public')
+})
+
+it('rejects snapshots missing structure and unexpected top-level data', () => {
+  const { structure, ...old } = result
+  expect(validSnapshot(old, tab.url)).toBe(false)
+  expect(validSnapshot({ ...result, private: sentinel }, tab.url)).toBe(false)
+  expect(validSnapshot({ ...result, structure: { ...structure, private: sentinel } }, tab.url)).toBe(false)
+})
+
+it('rejects oversized formatted snapshots even with individually valid headings', () => {
+  const snapshot = inspect(Array.from({ length: 200 }, () => tag('h1', {}, 'OK')))
+  expect(validSnapshot(snapshot, tab.url)).toBe(true)
+  for (const entry of snapshot.structure.headings.outline) entry.text = '\u0001'.repeat(256)
+  expect(validSnapshot(snapshot, tab.url)).toBe(false)
 })
 
 it.each([{ icon: 'javascript:alert(1)' }, { author: {} }, { description: 'a'.repeat(4097) }])(

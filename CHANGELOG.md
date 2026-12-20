@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expand Headings, Links, Images, Forms and Iframes in Page Inspector. Copy JSON includes the heading outline, aggregate counts and partial-result flags. No additional permissions are required.
 - Inspect document, standard HTML, Open Graph and Twitter Card metadata in the Side Panel. Use Inspect Again for dynamic pages and Copy JSON to export a formatted snapshot.
 - Add `scripting` for manual, read-only inspection of the authorized main frame. Snapshots stay in memory and clear on detected navigation or access changes.
 - Open a window-specific Side Panel from the popup to view the current page title, hostname, URL, protocol and loading status. Refresh the details or copy the URL on request.

@@ -53,11 +53,25 @@ Select **Inspect Page** to take a read-only snapshot of the rendered main docume
 
 Select **Inspect Again** after a dynamic update. The snapshot stays fixed until you inspect again or the panel detects navigation, reload, a tab change or loss of access. Changes without observable tab events, including same-address document replacements, can leave a snapshot out of date. Closing the panel discards its in-memory data when the browser destroys the panel document.
 
-**Copy JSON** copies the snapshot with two-space indentation. Missing declarations are omitted, missing overview text is empty and absent images use an empty list. Review URLs and metadata for private information before sharing. Processing stays local. The inspector stores no history, sends no page data and never fetches linked resources.
+**Copy JSON** copies the snapshot with two-space indentation, including the heading outline, counts and `structure.limits` flags. Missing metadata declarations are omitted, missing overview text is empty and absent Open Graph images use an empty list. Review URLs, metadata and headings for private information before sharing. Processing stays local. The inspector stores no history, sends no page data and never fetches linked resources.
 
-The reader checks up to 1,024 direct children of the document head. It trims whitespace and keeps the first nonempty supported value per field, plus up to ten Open Graph images in declaration order. Image details belong to the preceding image. Dimensions are positive integer declarations of up to nine digits. URLs resolve against the document base and must use HTTP or HTTPS without credentials. Invalid URLs are omitted. Text is capped at 4,096 UTF-16 units and URLs at 8,192. Oversized URLs are skipped and oversized page addresses prevent inspection. The reader limits its serialized result to 128 KiB. The panel and JSON report truncation and omitted invalid URLs.
+The reader checks up to 1,024 direct children of the document head. It trims whitespace and keeps the first nonempty supported value per field, plus up to ten Open Graph images in declaration order. Image details belong to the preceding image. Dimensions are positive integer declarations of up to nine digits. URLs resolve against the document base and must use HTTP or HTTPS without credentials. Invalid URLs are omitted. Text is capped at 4,096 UTF-16 units and URLs at 8,192. Oversized metadata URLs are skipped and oversized page addresses prevent inspection. The metadata budget remains 128 KiB. The panel and JSON report truncation and omitted invalid URLs.
 
-To smoke test in Chrome and Edge, inspect a non-sensitive page, expand Social Metadata and paste Copy JSON into JSON Formatter. Switch tabs, reload and navigate within and across origins. Check that old snapshots disappear and each window follows its own tab. Check Copy URL, Open Dashboard and theme synchronization across all three interfaces.
+### Page structure
+
+The same inspection reads declared HTML in the main document body, including hidden elements. Expanding a section only reveals existing results. The reader skips editable regions, script, style and template content, shadow roots and frame documents. It makes no visibility or layout measurements.
+
+- **Headings** lists H1 through H6 in document order with normalized whitespace. It shows missing or multiple H1s, empty headings and jumps of more than one level deeper. These are observations without a score.
+- **Links** counts anchors with `href`. Fragment-only, email, telephone and other declarations are separate from internal and external HTTP(S) links. Relative addresses use the document base. Internal means the same origin as the page, including scheme and port. Unique destinations ignore fragments and retain paths and queries. New-tab and nofollow counts can overlap other categories.
+- **Images** distinguishes nonempty, missing and blank alt attributes, counts lazy loading and checks for positive integer width and height declarations.
+- **Forms** counts methods and controls, including standalone inputs, textareas and selects. Missing or invalid methods default to GET. The reader skips control text and never reads values, field names, file details or submission targets.
+- **Iframes** compares declared HTTP(S) sources with the page origin. Missing, unsupported and inline sources count as other. A frame's actual security origin can differ from its declaration. Only sandbox presence and missing or blank titles are counted alongside sources.
+
+Only heading text and aggregate body statistics leave the page. The scan stops at 50,000 elements, 150,000 nodes, an attribute over 8,192 UTF-16 units or 8 Mi units of processed body attributes. Heading text reads are bounded to 4,096 units per text node and 1 Mi units overall. The outline keeps up to 200 headings of 256 units each. Temporary tracking holds up to 5,000 unique destinations or 1 Mi units of URLs. The reader drops trailing outline entries as needed to fit 256 KiB of formatted UTF-8 JSON.
+
+Incomplete counts show what the reader saw so far. Outline and destination limits allow counting to continue. A missing or fully editable body yields an incomplete scan. The JSON flags distinguish traversal, outline, heading text, empty heading counts and destination limits.
+
+To smoke test in Chrome and Edge, inspect a non-sensitive page, expand all five sections with Enter or Space and paste **Copy JSON** into JSON Formatter. Check that the outline and totals match the panel. Switch tabs, reload and navigate within and across origins. Check that old snapshots disappear and each window follows its own tab. Check Copy URL, Open Dashboard and theme synchronization across all three interfaces.
 
 ## Appearance
 
