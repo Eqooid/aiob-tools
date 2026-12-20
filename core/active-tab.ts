@@ -55,23 +55,31 @@ export function currentPage(tab?: TabInfo): PageState {
   }
 }
 
-export function observeActiveTab(render: (page: PageState) => void) {
+export type ReadyPage = Extract<PageState, { kind: 'ready' }>
+
+function samePage(a: ReadyPage, b: PageState) {
+  return b.kind === 'ready' && a.tabId === b.tabId && a.windowId === b.windowId && a.url === b.url
+}
+
+export function observeActiveTab(render: (page: PageState, navigation: number) => void) {
   let windowId: number | undefined
   let tabId: number | undefined
   let revision = 0
+  let navigation = 0
   let copyRevision = 0
   let stopped = false
   let page: PageState = { kind: 'loading' }
 
   function show(next: PageState) {
+    if (page.kind === 'ready' && !samePage(page, next)) navigation++
     page = next
-    render(next)
+    render(next, navigation)
   }
 
-  async function refresh() {
+  async function refresh(preservePage = false) {
     if (stopped) return
     const request = ++revision
-    show({ kind: 'loading' })
+    if (!preservePage) show({ kind: 'loading' })
     try {
       if (windowId === undefined) {
         const win = await browser.windows.getCurrent()
@@ -98,7 +106,8 @@ export function observeActiveTab(render: (page: PageState) => void) {
   function updated(id: number, change: TabInfo, tab: { windowId: number; active: boolean }) {
     if (tab.windowId !== windowId || !tab.active) return
     tabId = id
-    if ('url' in change || 'title' in change || 'status' in change) void refresh()
+    if ('url' in change || change.status === 'loading' || change.pendingUrl) void refresh()
+    else if ('title' in change || 'status' in change) void refresh(true)
   }
 
   function removed(id: number, info: { windowId: number }) {
@@ -107,25 +116,38 @@ export function observeActiveTab(render: (page: PageState) => void) {
     void refresh()
   }
 
+  function detached(id: number, info: { oldWindowId: number }) {
+    removed(id, { windowId: info.oldWindowId })
+  }
+
+  function replaced(_added: number, removedId: number) {
+    if (removedId === tabId) void refresh()
+  }
+
+  function isCurrent(target: ReadyPage, epoch: number) {
+    return !stopped && navigation === epoch && samePage(target, page)
+  }
+
+  async function verify(target: ReadyPage, epoch: number) {
+    if (!isCurrent(target, epoch)) return false
+    try {
+      const [tab] = await browser.tabs.query({ active: true, windowId: target.windowId })
+      if (!isCurrent(target, epoch)) return false
+      if (samePage(target, currentPage(tab))) return true
+      await refresh()
+    } catch {
+      if (isCurrent(target, epoch)) show({ kind: 'error' })
+    }
+    return false
+  }
+
   async function copyUrl() {
     if (stopped || page.kind !== 'ready') return
     const target = page
     const request = revision
     const copy = ++copyRevision
     const stale = () => request !== revision || copy !== copyRevision
-    let latest: PageState
-    try {
-      const [tab] = await browser.tabs.query({ active: true, windowId: target.windowId })
-      if (stale()) return
-      latest = currentPage(tab)
-    } catch {
-      if (!stale()) show({ kind: 'error' })
-      return
-    }
-    if (latest.kind !== 'ready' || latest.tabId !== target.tabId ||
-        latest.windowId !== target.windowId || latest.url !== target.url) {
-      return refresh()
-    }
+    if (!await verify(target, navigation) || stale()) return
     try {
       await navigator.clipboard.writeText(target.url)
       if (!stale()) show({ ...target, copied: true })
@@ -137,10 +159,14 @@ export function observeActiveTab(render: (page: PageState) => void) {
   browser.tabs.onActivated.addListener(activated)
   browser.tabs.onUpdated.addListener(updated)
   browser.tabs.onRemoved.addListener(removed)
+  browser.tabs.onReplaced.addListener(replaced)
+  browser.tabs.onDetached.addListener(detached)
   void refresh()
 
   return {
     refresh,
+    isCurrent,
+    verify,
     copyUrl,
     stop() {
       stopped = true
@@ -148,6 +174,8 @@ export function observeActiveTab(render: (page: PageState) => void) {
       browser.tabs.onActivated.removeListener(activated)
       browser.tabs.onUpdated.removeListener(updated)
       browser.tabs.onRemoved.removeListener(removed)
+      browser.tabs.onReplaced.removeListener(replaced)
+      browser.tabs.onDetached.removeListener(detached)
     },
   }
 }

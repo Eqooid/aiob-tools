@@ -13,7 +13,8 @@ const api = vi.hoisted(() => {
   }
   return {
     windows: { getCurrent: vi.fn() },
-    tabs: { query: vi.fn(), onActivated: event(), onUpdated: event(), onRemoved: event() },
+    tabs: { query: vi.fn(), onActivated: event(), onUpdated: event(), onRemoved: event(),
+      onReplaced: event(), onDetached: event() },
   }
 })
 
@@ -163,9 +164,9 @@ it('cleans up on remount and ignores pending work after disposal', async () => {
   await pending
   expect(page).toEqual({ kind: 'loading' })
   observer = start()
-  for (const event of [onActivated, onUpdated, onRemoved]) expect(event.count()).toBe(1)
+  for (const event of [onActivated, onUpdated, onRemoved, api.tabs.onReplaced, api.tabs.onDetached]) expect(event.count()).toBe(1)
   observer.stop()
-  for (const event of [onActivated, onUpdated, onRemoved]) expect(event.count()).toBe(0)
+  for (const event of [onActivated, onUpdated, onRemoved, api.tabs.onReplaced, api.tabs.onDetached]) expect(event.count()).toBe(0)
 })
 
 it('copies only on request and reports clipboard failure', async () => {

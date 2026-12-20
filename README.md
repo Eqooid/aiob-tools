@@ -37,13 +37,27 @@ Copy any drafts you need before reloading. Download and extract the new producti
 
 Use a development or local production build for this feature. The published v0.1.0 ZIP contains the popup and dashboard only.
 
-On a regular web page, click the Aiob Tools toolbar icon and choose **Open Side Panel**. **Current Page** follows the active tab in that window. It hides previous details during loading and shows the available title, hostname, full HTTP or HTTPS URL, protocol and status once navigation settles. **Copy URL** copies the full address, including query parameters and fragments, to the system clipboard. Check for private information before sharing it.
+On a regular web page, click the Aiob Tools toolbar icon and choose **Open Side Panel**. **Page Inspector** follows the active tab in that window. Before inspection, Overview shows browser-provided information including title, hostname, HTTP or HTTPS URL, protocol and loading status. **Copy URL** includes query parameters and fragments.
 
 The `sidePanel` permission opens the browser's panel. Invoking the toolbar action can grant temporary `activeTab` access for that tab and origin. The grant can survive same-origin navigation but ends on a different origin or tab closure. Switching tabs does not grant access. Click the toolbar icon again on the desired tab, dismiss the popup and select **Refresh page information** in the panel. Refresh only reads metadata. It neither reloads the site nor grants permission.
 
-Browser settings, extension pages and other protected contexts may withhold metadata even after invocation. The panel hides unsupported schemes and addresses containing credentials. Aiob Tools keeps the current metadata in memory, never saves or sends it, and does not inspect page content.
+Browser settings, extension pages and protected stores may withhold information or block inspection even after invocation. The panel hides unsupported schemes and addresses containing credentials.
 
-To smoke test in Chrome and Edge, switch between two tabs, navigate within and across origins, and close the active tab. Check that old details disappear and that each window follows its own tab. Verify copying with a non-sensitive URL, then check that **Open Dashboard** works and the theme stays synchronized across all three interfaces.
+### Inspect a page
+
+Select **Inspect Page** to take a read-only snapshot of the rendered main document. The `scripting` permission lets the extension run its bundled reader in an isolated world with the existing tab grant. Opening the panel and refreshing browser information never run the reader.
+
+- **Overview** uses the document title and adds declared language, charset and doctype.
+- **Metadata** lists description, keywords, author, canonical URL, robots, Googlebot, viewport, theme color, generator and declared favicon URL.
+- **Social Metadata** lists Open Graph title, description, type, URL, site name, locale and images with declared alt text, width and height. Twitter Card fields include card, title, description, image, image alt text, site and creator.
+
+Select **Inspect Again** after a dynamic update. The snapshot stays fixed until you inspect again or the panel detects navigation, reload, a tab change or loss of access. Changes without observable tab events, including same-address document replacements, can leave a snapshot out of date. Closing the panel discards its in-memory data when the browser destroys the panel document.
+
+**Copy JSON** copies the snapshot with two-space indentation. Missing declarations are omitted, missing overview text is empty and absent images use an empty list. Review URLs and metadata for private information before sharing. Processing stays local. The inspector stores no history, sends no page data and never fetches linked resources.
+
+The reader checks up to 1,024 direct children of the document head. It trims whitespace and keeps the first nonempty supported value per field, plus up to ten Open Graph images in declaration order. Image details belong to the preceding image. Dimensions are positive integer declarations of up to nine digits. URLs resolve against the document base and must use HTTP or HTTPS without credentials. Invalid URLs are omitted. Text is capped at 4,096 UTF-16 units and URLs at 8,192. Oversized URLs are skipped and oversized page addresses prevent inspection. The reader limits its serialized result to 128 KiB. The panel and JSON report truncation and omitted invalid URLs.
+
+To smoke test in Chrome and Edge, inspect a non-sensitive page, expand Social Metadata and paste Copy JSON into JSON Formatter. Switch tabs, reload and navigate within and across origins. Check that old snapshots disappear and each window follows its own tab. Check Copy URL, Open Dashboard and theme synchronization across all three interfaces.
 
 ## Appearance
 
@@ -183,7 +197,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 - `core/favorites.ts` validates IDs and serializes toggles with a Web Lock shared by extension pages. `hooks/useFavorites.ts` subscribes once per visible list and displays confirmed changes.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
-- `entrypoints/sidepanel/` renders Current Page using the window-scoped tab observer in `core/active-tab.ts`.
+- `entrypoints/sidepanel/` hosts `tools/inspector/page-inspector/` with the window-scoped tab observer in `core/active-tab.ts`.
 - `components/` contains the shared identity and a customized shadcn/ui Button. `components.json` configures aliases and `lib/utils.ts` merges classes.
 - `assets/styles/globals.css` defines shared Tailwind CSS v4 tokens and native color schemes.
 - `public/icon/` contains local PNG icons.
@@ -194,7 +208,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 The production `toolRegistry` in `core/registry/registry.ts` reads an explicit list of tools defined in source code. Each `ToolDefinition` in `types.ts` has a stable kebab-case ID, display name, description, category, Lucide icon reference, keywords, supported execution interfaces and a typed `loadComponent` function. All fields are readonly.
 
 - Categories include `developer`, `browser`, `inspector`, `network`, `content`, `media`, `productivity` and `ai`.
-- Interfaces include `popup`, `dashboard` and `sidepanel`. Current Page runs independently of the tool registry.
+- Interfaces include `popup`, `dashboard` and `sidepanel`. Page Inspector is exclusive to the Side Panel.
 
 Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(target)` on `toolRegistry` to list tools in registration order. `getToolById(id)` matches an exact, case-sensitive ID and returns `undefined` when absent.
 
@@ -206,7 +220,7 @@ Create a module under `tools/<category>/<tool-id>/`. Keep processing in a separa
 
 Follow [JSON Formatter's definition](tools/developer/json-formatter/definition.ts). Export metadata with `satisfies ToolDefinition` and a literal loader such as `loadComponent: () => import('./JsonFormatter')`. The component module must export its React component as default. Import the definition into `registry.ts` and add it to `registeredTools`. Duplicate IDs fail at registry creation.
 
-Registered tools with the `dashboard` interface automatically appear in both search interfaces. Only the dashboard renders tools, using React lazy loading and Suspense. Hash values select registered IDs and never supply import paths.
+Registered tools with the `dashboard` interface automatically appear in both search interfaces. The dashboard uses React lazy loading and Suspense. Hash values select registered dashboard IDs and never supply import paths.
 
 Declare `interfaces: ['dashboard']` for a dashboard utility and include common synonyms in `keywords`. Verify discovery and order in `core/registry/registry.test.ts` and run the checks above. Reuse the shared Button, semantic colors, labels and keyboard focus styles. Review browser API requirements before adding permissions and inspect the generated manifest. Keep tool input out of preferences and logs.
 
@@ -216,10 +230,10 @@ To retain a draft across navigation, add the tool's stable ID and state shape to
 
 ## Privacy and limitations
 
-Published v0.1.0 requests only `storage`. The unreleased build also requests `sidePanel` and `activeTab` as described above. WXT saves favorite tool IDs under `local:favoriteToolIds` and the selected appearance under `local:themePreference` in local extension storage. Both preferences survive restarts and normal updates in the same browser profile. Open pages observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove both preferences.
+Published v0.1.0 requests only `storage`. The unreleased build also requests `sidePanel`, `activeTab` and `scripting` as described above. WXT saves favorite tool IDs under `local:favoriteToolIds` and the selected appearance under `local:themePreference` in local extension storage. Both preferences survive restarts and normal updates in the same browser profile. Open pages observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove both preferences.
 
-Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, content scripts, background worker, analytics or external requests.
+Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, persistent content scripts, background worker, analytics or external requests.
 
-WXT adds a worker, localhost access, development CSP settings, and tabs and scripting permissions for local reloading in development. Use the production directory for permission checks.
+WXT adds a worker, localhost access, development CSP settings and the tabs permission for local reloading in development. Use the production directory for permission checks.
 
 Only Chrome and Edge are targeted. Each dashboard launcher opens a new tab.

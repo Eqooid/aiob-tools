@@ -2,6 +2,16 @@ import { Braces, Globe, KeyRound } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { createToolRegistry, toolRegistry } from './registry'
 import type { ToolDefinition } from './types'
+import { resolveTool } from '../dashboard'
+import { searchDashboard } from '../search'
+
+it('keeps Page Inspector exclusive to the Side Panel', () => {
+  const tool = toolRegistry.getToolById('page-inspector')
+  expect(tool).toMatchObject({ category: 'inspector', interfaces: ['sidepanel'] })
+  expect(toolRegistry.getToolsByInterface('sidepanel')).toContain(tool)
+  expect(searchDashboard('')).not.toContain(tool)
+  expect(resolveTool('#tool/page-inspector')).toBeUndefined()
+})
 
 const loadComponent = async () => ({ default: () => null })
 

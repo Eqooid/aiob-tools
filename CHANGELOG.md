@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Inspect document, standard HTML, Open Graph and Twitter Card metadata in the Side Panel. Use Inspect Again for dynamic pages and Copy JSON to export a formatted snapshot.
+- Add `scripting` for manual, read-only inspection of the authorized main frame. Snapshots stay in memory and clear on detected navigation or access changes.
 - Open a window-specific Side Panel from the popup to view the current page title, hostname, URL, protocol and loading status. Refresh the details or copy the URL on request.
 - The development build adds `sidePanel` and temporary `activeTab` access. Page information stays in memory.
 
