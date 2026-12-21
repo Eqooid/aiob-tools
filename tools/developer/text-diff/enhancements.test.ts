@@ -133,6 +133,67 @@ it('preserves position and options independently of other tools until invalidate
 })
 
 const header = '--- Original\n+++ Modified\n'
+const filteredHeader = '# Comparison options: Ignore empty lines\n# Ranges use filtered line numbers.\n' + header
+const eof = '\\ No newline at end of file\n'
+
+it.each([
+  ['foo', 'foo\nbar\n', 1, 0, '@@ -1,1 +1,2 @@\n foo\n+bar\n'],
+  ['foo\nbar\n', 'foo', 0, 1, '@@ -1,2 +1,1 @@\n foo\n-bar\n'],
+  ['\nfoo', 'foo\n\t\nbar', 1, 0, '@@ -1,1 +1,2 @@\n foo\n+bar\n' + eof],
+  ['foo\n \nbar', '\nfoo', 0, 1, '@@ -1,2 +1,1 @@\n foo\n-bar\n' + eof],
+  ['\n\n\t', 'bar', 1, 0, '@@ -0,0 +1,1 @@\n+bar\n' + eof],
+  ['foo', '\t\n \n', 0, 1, '@@ -1,1 +0,0 @@\n-foo\n' + eof],
+  ['foo', 'bar', 1, 1, '@@ -1,1 +1,1 @@\n-foo\n' + eof + '+bar\n' + eof],
+  ['foo\nend', 'bar\nend', 1, 1, '@@ -1,2 +1,2 @@\n-foo\n+bar\n end\n'],
+  ['foo\nend', 'bar\nend\n\n\t\n', 1, 1, '@@ -1,2 +1,2 @@\n-foo\n+bar\n end\n'],
+] as const)('marks only changed unterminated lines in filtered reports %#', (a, b, additions, deletions, body) => {
+  const result = diff(a, b, blanks)
+  expect(result.summary).toEqual({ changes: 1, additions, deletions })
+  expect(report(result, blanks)).toBe(filteredHeader + body)
+})
+
+it.each([
+  ['a\n', 'a', '@@ -1,1 +1,1 @@\n-a\n+a\n' + eof],
+  ['a', 'b', '@@ -1,1 +1,1 @@\n-a\n' + eof + '+b\n' + eof],
+  ['a\n', 'b', '@@ -1,1 +1,1 @@\n-a\n+b\n' + eof],
+  ['a', 'b\n', '@@ -1,1 +1,1 @@\n-a\n' + eof + '+b\n'],
+  ['', 'a', '@@ -0,0 +1,1 @@\n+a\n' + eof],
+  ['a', '', '@@ -1,1 +0,0 @@\n-a\n' + eof],
+  ['a\n', 'a\n\n', '@@ -1,1 +1,2 @@\n a\n+\n'],
+  ['a\n\n\n', 'a\n', '@@ -1,3 +1,1 @@\n a\n-\n-\n'],
+  ['a\nend', 'b\nend', '@@ -1,2 +1,2 @@\n-a\n+b\n end\n' + eof],
+])('preserves default EOF markers and hunk counts %#', (a, b, body) => {
+  expect(report(diff(a, b), defaults)).toBe(header + body)
+})
+
+it.each([
+  defaults, lower, trim, { ...lower, ignoreWhitespace: true },
+  blanks, { ...blanks, ignoreCase: true }, { ...blanks, ignoreWhitespace: true }, all,
+])('keeps source context and EOF semantics for option combination %#', options => {
+  const context = (options.ignoreWhitespace ? '  ' : '') + (options.ignoreCase ? 'Alpha' : 'alpha')
+  const result = diff('a  b\n' + context, 'a b\nalpha\n', options)
+  const filtered = options.ignoreEmptyLines
+  const count = filtered ? 1 : 2
+  expect(result.summary).toEqual({ changes: 1, additions: count, deletions: count })
+  const body = filtered ? '-a  b\n+a b\n ' + context + '\n' : '-a  b\n-' + context + '\n' + eof + '+a b\n+alpha\n'
+  expect(report(result, options)?.endsWith(header + '@@ -1,2 +1,2 @@\n' + body)).toBe(true)
+})
+
+it('keeps filtered context and byte accounting accurate across distant pages', () => {
+  const gap = 'same\n'.repeat(250)
+  const result = diff('old\n' + gap + '🌏', 'new\n' + gap + '🌏\n\n追加', blanks)
+  expect(result.summary).toEqual({ changes: 2, additions: 2, deletions: 1 })
+  const expected = filteredHeader + '@@ -1,4 +1,4 @@\n-old\n+new\n' + ' same\n'.repeat(3) +
+    '@@ -250,3 +250,4 @@\n same\n same\n 🌏\n+追加\n' + eof
+  const bytes = new TextEncoder().encode(expected).length
+  expect(report(result, blanks, bytes)).toBe(expected)
+  expect(report(result, blanks, bytes - 1)).toBeUndefined()
+})
+
+it.each([['a', 'a\n'], ['a\n', 'a\n\n'], ['\t\n ', '\n']])('omits reports for equivalent filtered inputs %#', (a, b) => {
+  expect(report(diff(a, b, blanks), blanks)).toBeUndefined()
+})
+
 it.each([
   ['', 'a\n', '@@ -0,0 +1,1 @@\n+a\n'],
   ['a\n', '', '@@ -1,1 +0,0 @@\n-a\n'],

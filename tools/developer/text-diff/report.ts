@@ -44,7 +44,9 @@ export function report(result: DiffResult, options: Options, limit = maxBytes) {
       const cell = row.original ?? row.modified!
       const marker = !row.changed ? ' ' : row.original ? '-' : '+'
       if (!append(marker + cell.text + '\n')) return
-      if (!cell.terminated && !append('\\ No newline at end of file\n')) return
+      // Filtered context matches independently of either source line's terminator.
+      const showEof = !cell.terminated && (row.changed || !options.ignoreEmptyLines)
+      if (showEof && !append('\\ No newline at end of file\n')) return
     }
   }
   return output.join('')
