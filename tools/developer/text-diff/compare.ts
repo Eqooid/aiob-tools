@@ -1,56 +1,76 @@
-import { diffLines } from 'diff'
-import { maxLines, type Cell, type DiffResult, type Documents, type Row } from './text'
+import { diffArrays } from 'diff'
+import { defaults, maxLines, type Cell, type DiffResult, type Draft, type Group, type Options, type Row } from './text'
 
 export function normalize(text: string) {
   return text.replace(/\r\n?/g, '\n')
 }
 
-// One-sided diffs only need insertions or deletions, even at the line limit.
-export function compare({ original, modified }: Documents): DiffResult | undefined {
-  const parts = diffLines(normalize(original), normalize(modified), {
-    maxEditLength: original && modified ? 2000 : maxLines,
+function tokenize(source: string, options: Options) {
+  const cells: Cell[] = []
+  const keys: string[] = []
+  const lines = normalize(source).split('\n')
+  const last = lines.length - 1
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i]!
+    if (i === last && !text) break
+    if (options.ignoreEmptyLines && !text.trim()) continue
+    const terminated = i < last
+    cells.push({ line: i + 1, text, terminated })
+    let key = options.ignoreWhitespace ? text.trim() : text
+    if (options.ignoreCase) key = key.toLowerCase()
+    // Blank-line filtering compares retained content independently of trailing separators.
+    keys.push(terminated && !options.ignoreEmptyLines ? key + '\n' : key)
+  }
+  return { cells, keys }
+}
+
+export function compare({ original, modified, options = defaults }: Draft): DiffResult | undefined {
+  const left = tokenize(original, options)
+  const right = tokenize(modified, options)
+  const parts = diffArrays(left.keys, right.keys, {
+    maxEditLength: left.keys.length && right.keys.length ? 2000 : maxLines,
     timeout: 1000,
   })
   if (!parts) return undefined
 
   const rows: Row[] = []
+  const groups: Group[] = []
   const summary = { changes: 0, additions: 0, deletions: 0 }
-  let left = 0
-  let right = 0
-  let removed: Cell[] = []
-  let added: Cell[] = []
+  let a = 0
+  let b = 0
+  let unifiedLength = 0
+  let removed = 0
+  let added = 0
 
   function flush() {
-    if (!removed.length && !added.length) return
+    if (!removed && !added) return
+    groups.push({ side: rows.length, unified: unifiedLength, removed, added })
     summary.changes++
-    summary.deletions += removed.length
-    summary.additions += added.length
-    for (let i = 0; i < Math.max(removed.length, added.length); i++) {
-      rows.push({ changed: true, original: removed[i] ?? null, modified: added[i] ?? null })
+    summary.deletions += removed
+    summary.additions += added
+    unifiedLength += removed + added
+    for (let i = 0; i < Math.max(removed, added); i++) {
+      rows.push({
+        changed: true,
+        original: i < removed ? left.cells[a++]! : null,
+        modified: i < added ? right.cells[b++]! : null,
+      })
     }
-    removed = []
-    added = []
+    removed = added = 0
   }
 
+  // Consume counts against both source sequences. Equal keys can have different raw text.
   for (const part of parts) {
-    if (!part.added && !part.removed) flush()
-    // A terminal LF belongs to its line and never creates a phantom row.
-    let start = 0
-    while (start < part.value.length) {
-      const end = part.value.indexOf('\n', start)
-      const terminated = end !== -1
-      const text = part.value.slice(start, terminated ? end : undefined)
-      if (part.removed) removed.push({ line: ++left, text, terminated })
-      else if (part.added) added.push({ line: ++right, text, terminated })
-      else rows.push({
-        changed: false,
-        original: { line: ++left, text, terminated },
-        modified: { line: ++right, text, terminated },
-      })
-      if (!terminated) break
-      start = end + 1
+    if (part.removed) removed += part.count
+    else if (part.added) added += part.count
+    else {
+      flush()
+      unifiedLength += part.count
+      for (let i = 0; i < part.count; i++) {
+        rows.push({ changed: false, original: left.cells[a++]!, modified: right.cells[b++]! })
+      }
     }
   }
   flush()
-  return { rows, summary }
+  return { rows, summary, groups, unifiedLength }
 }

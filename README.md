@@ -117,13 +117,23 @@ Each search uses only local registry metadata. Queries stay in the current searc
 
 In a local build, search for **Text Diff** in the popup or dashboard, or open `dashboard.html#tool/text-diff`. Paste the earlier text into **Original** and the newer text into **Modified**. Either side can be empty. Each editor shows logical lines and Unicode code points. Its **Copy** button writes just that editor's text to the clipboard.
 
-Select **Compare** to see numbered lines side by side. The panes scroll together vertically and independently across long lines. A minus marks a deletion and a plus marks an addition. Replacements count toward both totals. Each uninterrupted block of edits counts as one change. Unnumbered spaces align unequal blocks. For results over 250 rows, use the page controls to see the entire comparison.
+Select **Compare** or press Ctrl+Enter (⌘+Enter on macOS). **Side by Side** scrolls both panes together vertically and independently across long lines. **Unified** shows removals before additions and uses the original text for matching lines. Both views show source line numbers. A minus marks a deletion and a plus marks an addition. Replacements count toward both totals. Each uninterrupted block of edits counts as one change.
 
-Comparison preserves case, spaces, tabs and blank lines. Browsers can normalize line endings in textareas. The comparison treats CRLF, CR and LF alike. A final newline terminates the last line without creating an extra one. A change in its presence is marked in the viewer.
+By default, comparisons preserve case, spaces, tabs and blank lines. Browsers can normalize line endings in textareas. Comparison treats CRLF, CR and LF alike. A final newline terminates the last line without creating an extra one. Adding or removing it counts as a change.
 
-**Edit** returns to the two documents. **Swap** exchanges them and discards the result. **Clear** asks before removing both texts. Switching tools keeps the documents and completed result in memory in that dashboard tab. Reloading or closing the tab discards them. Text Diff sends nothing to a server and needs no website access.
+Combine any of these under **Options**. Changing a setting cancels pending work and returns to editing. **Reset options** disables all three. Select **Compare** again to apply changes.
 
-Each input can contain up to 1 MiB of UTF-8 text and 20,000 logical lines. A local worker runs [jsdiff](https://github.com/kpdecker/jsdiff) only on request. It allows up to 2,000 inserted and deleted lines combined, or 20,000 when one side is empty. The engine has a one-second time budget and the dashboard stops the worker after three seconds. If a limit is reached, both documents remain editable. Try comparing smaller sections.
+- **Ignore empty lines** omits blank and whitespace-only lines while keeping the original line numbers. It compares retained content without line terminators, so `a`, `a\n` and `a\n\n` compare equally. The other options alone still distinguish a missing final newline.
+- **Ignore leading/trailing whitespace** trims each line for comparison only. Internal whitespace still matters.
+- **Ignore case** uses locale-independent Unicode lowercasing after filtering and trimming. Accents remain significant, and full case folding such as matching ß with SS is unsupported.
+
+The first change is selected automatically. Use **Next Change** (Alt+J) and **Previous Change** (Alt+K) to jump across 250-row pages. Manual paging selects the first change on the page, including a continuation. On pages without changes, the arrows jump to the nearest change in the chosen direction. Switching views keeps the selected change.
+
+**Copy Diff** copies all changes in either view as a unified-style report with three context lines per side of each change. Overlapping and adjacent sections merge. Enabled options appear at the top. When empty lines are ignored, ranges count retained lines. The report is for human review and may be unsuitable for patch tools. Reports over 4 MiB UTF-8 are rejected without truncation.
+
+**Edit** returns to both documents, including ignored content. **Swap** exchanges them. **Clear** asks before removing both texts. All three reset results and navigation while keeping the view and options. Switching tools preserves the documents, settings, completed result, page and active change in that dashboard tab's memory. Reloading or closing the tab discards them. Text Diff sends nothing to a server and needs no website access.
+
+Each input can contain up to 1 MiB of UTF-8 text and 20,000 logical lines. A local worker runs [jsdiff](https://github.com/kpdecker/jsdiff) only on request. It allows up to 2,000 inserted and deleted lines combined, or 20,000 when one side is empty after filtering. The engine has a one-second time budget and the dashboard stops the worker after three seconds. If a limit is reached, both documents remain editable. Try comparing smaller sections.
 
 ## UUID Generator
 

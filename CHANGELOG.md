@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Switch Text Diff to Unified view, ignore case, edge whitespace or empty lines, jump between changes and copy a unified report. Returning to the tool restores your view, options, page and selected change.
 - Compare texts locally in the dashboard with Text Diff. Review aligned changes, line numbers and final newline differences, then return to editing without losing either draft.
 - Fixed Page Inspector counts for whitespace-padded form methods, input types, lazy loading and new-tab targets. Link tokens and URLs now preserve nonbreaking spaces.
 - Expand Headings, Links, Images, Forms and Iframes in Page Inspector. Copy JSON includes the heading outline, aggregate counts and partial-result flags. No additional permissions are required.

@@ -1,4 +1,4 @@
-import { inputError, type DiffResult, type Documents, type Request, type Response } from './text'
+import { inputError, type DiffResult, type Draft, type Request, type Response } from './text'
 
 const tooComplex = 'This comparison is too complex. Try smaller sections.'
 const failed = 'Could not compare these texts. Try again.'
@@ -15,7 +15,7 @@ export function createComparison() {
     worker = undefined
   }
 
-  function run(documents: Documents, done: (outcome: DiffResult | string) => void) {
+  function run(documents: Draft, done: (outcome: DiffResult | string) => void) {
     if (worker || (!documents.original && !documents.modified)) return
     const error = inputError(documents)
     if (error) return done(error)
@@ -38,7 +38,7 @@ export function createComparison() {
       }
       worker.onmessageerror = () => finish(failed)
       timer = setTimeout(() => finish(tooComplex), 3000)
-      worker.postMessage({ id, original: documents.original, modified: documents.modified } satisfies Request)
+      worker.postMessage({ id, options: documents.options, original: documents.original, modified: documents.modified } satisfies Request)
     } catch {
       finish(failed)
     }

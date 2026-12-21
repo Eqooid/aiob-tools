@@ -5,12 +5,26 @@ export type Row = {
   modified: Cell | null
   changed: boolean
 }
+export const labels = {
+  ignoreCase: 'Ignore case',
+  ignoreWhitespace: 'Ignore leading/trailing whitespace',
+  ignoreEmptyLines: 'Ignore empty lines',
+}
+export type Options = Record<keyof typeof labels, boolean>
+export const defaults: Options = { ignoreCase: false, ignoreWhitespace: false, ignoreEmptyLines: false }
+export const optionKeys = Object.keys(labels) as (keyof Options)[]
+export type View = 'side' | 'unified'
+export type Group = { side: number; unified: number; removed: number; added: number }
+export type Position = { page: number; active?: number }
 export type DiffResult = {
+  groups: Group[]
+  unifiedLength: number
   rows: Row[]
   summary: { changes: number; additions: number; deletions: number }
 }
-export type DiffWorkspace = Documents & { result?: DiffResult }
-export type Request = Documents & { id: number }
+export type Draft = Documents & { options?: Options; view?: View }
+export type DiffWorkspace = Draft & { result?: DiffResult; position?: Position }
+export type Request = Draft & { id: number }
 export type Response = { id: number; result?: DiffResult }
 
 export const empty: Documents = { original: '', modified: '' }
@@ -48,8 +62,8 @@ export function quantity(n: number, unit: string) {
   return n.toLocaleString('en-US') + ' ' + unit + (n === 1 ? '' : 's')
 }
 
-export function summaryText({ changes, additions, deletions }: DiffResult['summary']) {
-  if (!changes) return 'No differences found.'
+export function summaryText({ changes, additions, deletions }: DiffResult['summary'], filtered = false) {
+  if (!changes) return filtered ? 'No differences found with the current options.' : 'No differences found.'
   return quantity(changes, 'change') + ' · +' + quantity(additions, 'addition') + ' · −' + quantity(deletions, 'deletion')
 }
 
@@ -58,4 +72,19 @@ export function pageRange(total: number, page: number) {
   const last = Math.max(0, Math.ceil(total / pageSize) - 1)
   const start = Math.max(0, Math.min(page, last)) * pageSize
   return { start, end: Math.min(start + pageSize, total), last }
+}
+
+export function draft(state: DiffWorkspace, documents: Documents, options = state.options): DiffWorkspace {
+  return { original: documents.original, modified: documents.modified, options, view: state.view }
+}
+
+type Keys = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey' | 'isComposing' | 'repeat' | 'defaultPrevented'>
+
+export function shortcut(event: Keys, comparing: boolean, blocked: boolean) {
+  if (blocked || event.defaultPrevented || event.repeat || event.isComposing || event.shiftKey) return
+  if (!comparing && event.key === 'Enter' && !event.altKey && event.ctrlKey !== event.metaKey) return 'compare'
+  if (comparing && event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (event.key.toLowerCase() === 'j') return 1
+    if (event.key.toLowerCase() === 'k') return -1
+  }
 }

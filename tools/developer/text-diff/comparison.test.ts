@@ -3,7 +3,7 @@ import { createComparison } from './comparison'
 import { empty, type Request, type Response } from './text'
 
 const documents = { original: 'a', modified: 'b' }
-const result = { summary: { changes: 1, additions: 1, deletions: 1 }, rows: [] }
+const result = { summary: { changes: 1, additions: 1, deletions: 1 }, rows: [], groups: [], unifiedLength: 0 }
 const workers: TestWorker[] = []
 class TestWorker {
   request!: Request
@@ -82,4 +82,19 @@ it('handles worker startup failure without disclosing exception details', () => 
   const done = vi.fn()
   createComparison().run(documents, done)
   expect(done).toHaveBeenCalledExactlyOnceWith('Could not compare these texts. Try again.')
+})
+
+it('posts comparison options and rejects a cancelled response after settings change', () => {
+  const session = createComparison()
+  const done = vi.fn()
+  const options = { ignoreWhitespace: true, ignoreCase: false, ignoreEmptyLines: true }
+  session.run({ ...documents, options }, done)
+  const first = workers[0]!
+  expect(structuredClone(first.request)).toEqual({ id: first.request.id, ...documents, options })
+  session.cancel()
+  session.run({ ...documents, options: { ...options, ignoreCase: true } }, done)
+  first.onmessage({ data: { id: first.request.id, result } })
+  expect(done).not.toHaveBeenCalled()
+  expect(workers[1]?.request.options?.ignoreCase).toBe(true)
+  session.cancel()
 })
