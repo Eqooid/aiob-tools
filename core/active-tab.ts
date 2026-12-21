@@ -156,6 +156,13 @@ export function observeActiveTab(render: (page: PageState, navigation: number) =
     }
   }
 
+  // Metadata access can change independently of a temporary activeTab grant.
+  function accessChanged(change: { permissions?: string[] }) {
+    if (change.permissions?.includes('tabs')) void refresh()
+  }
+
+  browser.permissions?.onAdded.addListener(accessChanged)
+  browser.permissions?.onRemoved.addListener(accessChanged)
   browser.tabs.onActivated.addListener(activated)
   browser.tabs.onUpdated.addListener(updated)
   browser.tabs.onRemoved.addListener(removed)
@@ -171,6 +178,8 @@ export function observeActiveTab(render: (page: PageState, navigation: number) =
     stop() {
       stopped = true
       revision++
+      browser.permissions?.onAdded.removeListener(accessChanged)
+      browser.permissions?.onRemoved.removeListener(accessChanged)
       browser.tabs.onActivated.removeListener(activated)
       browser.tabs.onUpdated.removeListener(updated)
       browser.tabs.onRemoved.removeListener(removed)

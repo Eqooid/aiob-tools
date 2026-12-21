@@ -13,6 +13,7 @@ const api = vi.hoisted(() => {
   }
   return {
     windows: { getCurrent: vi.fn() },
+    permissions: { onAdded: event(), onRemoved: event() },
     tabs: { query: vi.fn(), onActivated: event(), onUpdated: event(), onRemoved: event(),
       onReplaced: event(), onDetached: event() },
   }
@@ -84,6 +85,22 @@ beforeEach(async () => {
 afterEach(() => {
   observer.stop()
   vi.unstubAllGlobals()
+})
+
+it('rechecks the current window on tab access changes and releases permission listeners', async () => {
+  query.mockResolvedValue([{ ...first, url: undefined }])
+  api.permissions.onRemoved.emit({ permissions: ['tabs'] })
+  await settle()
+  expect(page.kind).toBe('access')
+  query.mockResolvedValue([first])
+  api.permissions.onAdded.emit({ permissions: ['tabs'] })
+  await settle()
+  expect(page).toEqual(currentPage(first))
+  api.permissions.onRemoved.emit({ permissions: ['other'] })
+  expect(query).toHaveBeenCalledTimes(3)
+  observer.stop()
+  expect(api.permissions.onRemoved.count()).toBe(0)
+  expect(api.permissions.onAdded.count()).toBe(0)
 })
 
 it('binds to one window and ignores unrelated events', async () => {

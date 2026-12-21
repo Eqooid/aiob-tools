@@ -33,6 +33,20 @@ sha256sum -c SHA256SUMS.txt
 
 Copy any drafts you need before reloading. Download and extract the new production ZIP separately, then back up the existing extension folder if needed. Replace its contents with the new build at the same path. In the same browser profile, select **Reload** on the extension management page, reopen the dashboard and check favorites and appearance. Avoid uninstalling during updates because removal can delete local preferences.
 
+## Tab Manager (unreleased)
+
+Open **Browser Tools → Tab Manager** in the dashboard, search for **tabs** in the popup or command palette, or use `dashboard.html#tool/tab-manager`. You can favorite the tool before granting access.
+
+In a production build, select **Allow tab access** to request the optional `tabs` permission for titles and URLs. If you decline, the other tools remain available and **Try again** requests access only when selected. The browser remembers the grant. **Revoke tab access** clears the list and search and disables management until you grant access again.
+
+The current dashboard window appears first. Each normal window lists its tabs in browser order. **Focused** identifies the foreground window and **Active** identifies each window's selected tab. Private windows (Incognito or InPrivate), popups and DevTools are excluded. Collapse windows independently. Searching temporarily expands matches, and Escape clears the search.
+
+Search runs locally over titles, hosts, ports and sanitized HTTP(S) addresses including paths. The tool strips credentials, query strings and fragments, uses generic labels for special addresses and displays local icons. Titles and paths can still reveal sensitive information. Tab Manager keeps its list and search only in memory while open. It listens for browser changes and **Refresh** rereads the list without reloading websites.
+
+Select a row to activate its tab and focus the window. The actions menu can pin, unpin, mute, unmute or close one tab. Closing always requires confirmation. Check the title and hostname carefully, especially for pinned tabs. Unsaved work can be lost. The tool protects its own dashboard and checks for another tab in the target window before removal. A navigation, move or replacement can cancel confirmation. Browser checks and removal are separate operations, so a simultaneous external change can still race the final check. Loading tabs and tabs without a reliable identity may be unavailable for closing.
+
+To smoke test in Chrome and Edge, use a clean profile with a production build and disposable tabs across two normal windows. Decline, retry and grant access. Filter by a title and port, clear the search and switch windows. Test pinning, muting and live changes from the browser. Cancel a close, navigate during confirmation and then confirm a separate disposable close. Check the dashboard and last-tab protections. Revoke access and verify the list disappears. Check Page Inspector with and without a toolbar invocation.
+
 ## Side Panel (unreleased)
 
 Use a development or local production build for this feature. The published v0.1.0 ZIP contains the popup and dashboard only.
@@ -41,7 +55,7 @@ On a regular web page, click the Aiob Tools toolbar icon and choose **Open Side 
 
 The `sidePanel` permission opens the browser's panel. Invoking the toolbar action can grant temporary `activeTab` access for that tab and origin. The grant can survive same-origin navigation but ends on a different origin or tab closure. Switching tabs does not grant access. Click the toolbar icon again on the desired tab, dismiss the popup and select **Refresh page information** in the panel. Refresh only reads metadata. It neither reloads the site nor grants permission.
 
-Browser settings, extension pages and protected stores may withhold information or block inspection even after invocation. The panel hides unsupported schemes and addresses containing credentials.
+Optional `tabs` access can make titles and full URLs visible in Page Inspector without a toolbar invocation. It does not authorize website inspection. If inspection fails, invoke the toolbar action on the intended page, refresh the panel and try again. Browser settings, extension pages and protected stores may withhold information or block inspection even after invocation. The panel hides unsupported schemes and addresses containing credentials.
 
 ### Inspect a page
 

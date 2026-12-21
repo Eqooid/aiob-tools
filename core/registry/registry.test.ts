@@ -5,6 +5,16 @@ import type { ToolDefinition } from './types'
 import { resolveTool } from '../dashboard'
 import { searchDashboard } from '../search'
 
+it('exposes Tab Manager through Browser Tools and dashboard discovery only', () => {
+  const tool = toolRegistry.getToolById('tab-manager')
+  expect(tool).toMatchObject({ name: 'Tab Manager', category: 'browser', interfaces: ['dashboard'] })
+  expect(toolRegistry.getToolsByCategory('browser')).toContain(tool)
+  expect(toolRegistry.getToolsByCategory('developer')).not.toContain(tool)
+  expect(toolRegistry.getToolsByInterface('sidepanel')).not.toContain(tool)
+  expect(resolveTool('#tool/tab-manager')).toBe(tool)
+  for (const term of ['tabs', 'switch', 'mute', 'pin', 'browser', 'windows']) expect(searchDashboard(term)).toContain(tool)
+})
+
 it('discovers Text Diff through dashboard search and keeps its editor dashboard-only', () => {
   const tool = toolRegistry.getToolById('text-diff')
   expect(tool).toMatchObject({ name: 'Text Diff', category: 'developer', interfaces: ['dashboard'], loadComponent: expect.any(Function) })

@@ -80,8 +80,11 @@ function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
           <a ref={browse} href="#" className="inline-block py-1 text-primary underline focus-visible:outline-primary">Browse all tools</a>
         </div>
       )}
-      {tools.map(tool => (
-        <div key={tool.id} className="flex items-center gap-2 border-b pr-1 first-of-type:border-t">
+      {tools.flatMap((tool, index) => [
+        !onlyFavorites && tools[index - 1]?.category !== tool.category && (
+          <h2 key={tool.category} className="mt-4 border-b py-2 text-xs font-semibold text-muted-foreground capitalize">{tool.category} Tools</h2>
+        ),
+        <div key={tool.id} className={'flex items-center gap-2 border-b pr-1' + (onlyFavorites ? ' first-of-type:border-t' : '')}>
           <a
             href={toolHash(tool.id)}
             className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
@@ -113,8 +116,8 @@ function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
               })
             }}
           />
-        </div>
-      ))}
+        </div>,
+      ])}
     </nav>
   )
 }

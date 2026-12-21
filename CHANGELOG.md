@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Tab Manager under Browser Tools with optional tab access, local search, live window groups and individual switch, pin, mute and confirmed close actions.
 - Fixed inconsistent end-of-file markers on unchanged lines in Text Diff clipboard reports when Ignore empty lines is enabled.
 - Switch Text Diff to Unified view, ignore case, edge whitespace or empty lines, jump between changes and copy a unified report. Returning to the tool restores your view, options, page and selected change.
 - Compare texts locally in the dashboard with Text Diff. Review aligned changes, line numbers and final newline differences, then return to editing without losing either draft.

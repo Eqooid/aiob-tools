@@ -12,6 +12,7 @@ const api = vi.hoisted(() => {
   }
   return {
     windows: { getCurrent: vi.fn() },
+    permissions: { onAdded: event(), onRemoved: event() },
     tabs: { query: vi.fn(), onActivated: event(), onUpdated: event(), onRemoved: event(),
       onReplaced: event(), onDetached: event() },
     scripting: { executeScript: vi.fn() },
@@ -90,6 +91,21 @@ it.each([
   await session.inspect()
   expect(rendered).toHaveBeenLastCalledWith(expect.objectContaining({ failed: true }))
   await session.copy()
+  expect(writeText).not.toHaveBeenCalled()
+})
+
+it.each(['onAdded', 'onRemoved'] as const)('invalidates pending inspections on tabs permission %s', async event => {
+  let finish!: () => void
+  execute.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(frames) }))
+  const pending = session.inspect()
+  await settle()
+  api.permissions[event].emit({ permissions: ['tabs'] })
+  await settle()
+  finish()
+  await pending
+  await session.copy()
+  expect(execute).toHaveBeenCalledTimes(1)
+  expect(rendered.mock.calls.some(([state]) => state.snapshot)).toBe(false)
   expect(writeText).not.toHaveBeenCalled()
 })
 

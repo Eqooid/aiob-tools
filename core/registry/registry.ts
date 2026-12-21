@@ -1,3 +1,4 @@
+import { tabManager } from '../../tools/browser/tab-manager/definition'
 import { base64Converter } from '../../tools/developer/base64-converter/definition'
 import { jsonFormatter } from '../../tools/developer/json-formatter/definition'
 import { textDiff } from '../../tools/developer/text-diff/definition'
@@ -46,6 +47,6 @@ export function createToolRegistry(definitions: readonly ToolDefinition[]) {
   }
 }
 
-const registeredTools: readonly ToolDefinition[] = [jsonFormatter, jwtDecoder, base64Converter, uuidGenerator, textDiff, pageInspector]
+const registeredTools: readonly ToolDefinition[] = [jsonFormatter, jwtDecoder, base64Converter, uuidGenerator, textDiff, tabManager, pageInspector]
 
 export const toolRegistry = createToolRegistry(registeredTools)

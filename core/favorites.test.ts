@@ -12,6 +12,12 @@ const uuid = 'uuid-generator'
 const key = 'local:favoriteToolIds'
 const ids = dashboardTools.map(tool => tool.id)
 
+it('favorites Tab Manager through ordinary dashboard metadata', () => {
+  const favorite = favoriteIds(['tab-manager'])
+  expect(favorite).toEqual(['tab-manager'])
+  expect(orderPopupTools(dashboardTools, favorite, '')[0]?.id).toBe('tab-manager')
+})
+
 it('can prioritize Text Diff in the popup without changing typed searches', () => {
   const favorite = favoriteIds(['text-diff', 'page-inspector'])
   expect(favorite).toEqual(['text-diff'])
