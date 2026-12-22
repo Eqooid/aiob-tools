@@ -356,3 +356,251 @@ it('reconciles after a rejected removal without retrying', async () => {
   expect(windows.getAll).toHaveBeenCalledTimes(2)
   expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(2)
 })
+
+// Synthetic populated windows. The dashboard and the active tab in the other
+// window survive the operation. IDs 4 and 5 are the only eligible targets.
+function fixture() {
+  const keep = { ...target, windowId: 3, id: 2, index: 1, audible: false, pinned: true }
+  const first = { ...keep, id: 4, index: 2, pinned: false, title: 'Issue #123' }
+  const second = { ...first, id: 5, windowId: 5, index: 1, title: 'Other' }
+  const active = { ...second, id: 6, index: 0, active: true, url: 'https://other.test/' }
+  const current = { ...home, tabs: [host, keep, first] }
+  const remote = { ...win, tabs: [active, second] }
+  const list = [current, remote]
+  windows.getAll.mockImplementation(async () => structuredClone(list))
+  function remove(id: number) {
+    for (const w of list) {
+      const index = w.tabs.findIndex(t => t.id === id)
+      if (index < 0) continue
+      w.tabs.splice(index, 1)
+      tabs.onRemoved.emit(id, { windowId: w.id })
+    }
+  }
+  tabs.remove.mockImplementation(async (id: number) => remove(id))
+  return { list, current, remote, keep, first, second, active, remove }
+}
+
+const duplicates = () => snapshot().duplicates![0]!
+const selection = () => [...snapshot().selected!]
+async function reviewBoth() {
+  const data = fixture()
+  await start()
+  manager.choose(duplicates(), 'select')
+  manager.reviewSelection()
+  expect(snapshot().confirmation).toEqual({ count: 2, windows: 2 })
+  return data
+}
+
+it('selects explicitly, excludes keep and protected tabs and clears for search and view changes', async () => {
+  fixture()
+  await start()
+  expect(selection()).toEqual([])
+  manager.reviewSelection()
+  expect(snapshot().confirmation).toBeUndefined()
+  manager.choose(duplicates(), 'select', 2)
+  manager.choose(duplicates(), 'select', 999)
+  expect(selection()).toEqual([])
+  manager.choose(duplicates(), 'select', 4)
+  expect(selection()).toEqual([4])
+  manager.choose(duplicates(), 'deselect', 4)
+  expect(selection()).toEqual([])
+  manager.choose(duplicates(), 'select')
+  expect(selection()).toEqual([4, 5])
+  manager.choose(duplicates(), 'deselect')
+  expect(selection()).toEqual([])
+  manager.choose(duplicates(), 'select')
+  manager.searchDuplicates('#123')
+  expect(selection()).toEqual([])
+  manager.choose(duplicates(), 'select')
+  manager.searchDuplicates('')
+  expect(selection()).toEqual([])
+  expect(windows.getAll).toHaveBeenCalledTimes(1)
+  expect(tabs.remove).not.toHaveBeenCalled()
+})
+
+it('preserves compatible keep and selection, never selecting new or previously kept members', async () => {
+  const { current, first, second, remove } = fixture()
+  await start()
+  const old = duplicates()
+  manager.choose(old, 'select')
+  manager.choose(old, 'keep', 4)
+  expect(selection()).toEqual([5])
+  current.tabs.push({ ...first, id: 7 })
+  await manager.refresh()
+  expect(duplicates()).toMatchObject({ id: old.id, keep: 4 })
+  manager.choose(old, 'select')
+  expect(selection()).toEqual([5])
+  manager.choose(duplicates(), 'keep', 7)
+  expect(selection()).toEqual([5])
+  remove(7)
+  await flush()
+  expect(duplicates().keep).toBe(2)
+  expect(selection()).toEqual([])
+  manager.choose(duplicates(), 'select')
+  second.url += '#changed'
+  await manager.refresh()
+  expect(selection()).toEqual([4])
+  first.url = second.url
+  await manager.refresh()
+  expect(duplicates().id).not.toBe(old.id)
+  expect(selection()).toEqual([])
+  remove(4)
+  await flush()
+  expect(snapshot().duplicates).toEqual([])
+})
+
+it('drops a filtered selection when a title update hides the group', async () => {
+  const { first } = fixture()
+  await start()
+  manager.searchDuplicates('#123')
+  manager.choose(duplicates(), 'select')
+  first.title = 'New title'
+  await manager.refresh()
+  expect(selection()).toEqual([])
+  manager.choose(duplicates(), 'select')
+  expect(selection()).toEqual([])
+})
+
+it('does not reuse a cancelled confirmation even for the same counts and tab IDs', async () => {
+  await reviewBoth()
+  const old = snapshot().confirmation
+  manager.cancelBatch()
+  manager.reviewSelection()
+  await manager.closeSelected(old)
+  expect(tabs.remove).not.toHaveBeenCalled()
+})
+
+it('keeps a valid dialog across unrelated refreshes and cancels on a keep tab navigation', async () => {
+  const { keep } = await reviewBoth()
+  const original = snapshot().confirmation
+  windows.onFocusChanged.emit(3)
+  await flush()
+  expect(snapshot().confirmation).toBe(original)
+  keep.url += '#changed'
+  await manager.refresh()
+  expect(snapshot().confirmation).toBeUndefined()
+  await manager.closeSelected(original)
+  expect(tabs.remove).not.toHaveBeenCalled()
+})
+
+it('closes only confirmed targets sequentially despite own removals, unrelated events and repeat submission', async () => {
+  const { remove } = await reviewBoth()
+  tabs.remove.mockImplementation(async (id: number) => {
+    remove(id)
+    tabs.onUpdated.emit(99, { url: 'https://other.test/' })
+    windows.onFocusChanged.emit(5)
+    await manager.act(row(), 'pin')
+  })
+  const confirmation = snapshot().confirmation
+  await Promise.all([manager.closeSelected(confirmation), manager.closeSelected(confirmation)])
+  expect(tabs.remove.mock.calls).toEqual([[4], [5]])
+  expect(tabs.update).not.toHaveBeenCalled()
+  expect(snapshot().message).toBe('2 duplicate tabs closed.')
+  expect(snapshot().duplicates).toEqual([])
+  expect(selection()).toEqual([])
+})
+
+it.each(['cancel', 'stop', 'revoke', 'missing grant', 'missing host', 'host moved', 'host navigating', 'replaced', 'reload',
+  'activation', 'mute but audible', 'window removed', 'moved', 'pending', 'loading', 'different URL', 'missing target',
+  'pinned', 'active', 'audible', 'unknown audible', 'private', 'private window', 'popup', 'keep missing',
+  'keep navigated', 'keep loading', 'duplicate ID', 'duplicate window', 'missing window', 'last tab', 'failed read',
+])('aborts the entire duplicate batch before removal on %s', async reason => {
+  const { list, remote, current, second, keep } = await reviewBoth()
+  switch (reason) {
+    case 'cancel': manager.cancelBatch(); break
+    case 'stop': manager.stop(); break
+    case 'revoke': permissions.onRemoved.emit(permission); break
+    case 'missing grant': permissions.contains.mockResolvedValue(false); break
+    case 'missing host': tabs.getCurrent.mockResolvedValue(undefined); break
+    case 'host navigating': tabs.getCurrent.mockResolvedValue({ ...host, pendingUrl: target.url }); break
+    case 'host moved': tabs.getCurrent.mockResolvedValue({ ...host, windowId: 9 }); break
+    case 'replaced': tabs.onReplaced.emit(21, 5); break
+    case 'reload': tabs.onUpdated.emit(5, { status: 'loading' }); break
+    case 'activation': tabs.onActivated.emit({ tabId: 5 }); break
+    case 'mute but audible': tabs.onUpdated.emit(5, { audible: true, mutedInfo: { muted: true } }); break
+    case 'window removed': windows.onRemoved.emit(5); break
+    case 'moved': second.windowId = 3; current.tabs.push(second); remote.tabs.pop(); break
+    case 'pending': Object.assign(second, { pendingUrl: second.url }); break
+    case 'loading': second.status = 'loading'; break
+    case 'different URL': second.url += '#changed'; break
+    case 'missing target': remote.tabs.pop(); break
+    case 'pinned': second.pinned = true; break
+    case 'active': second.active = true; break
+    case 'audible': second.audible = true; break
+    case 'unknown audible': Reflect.deleteProperty(second, 'audible'); break
+    case 'private': second.incognito = true; break
+    case 'private window': remote.incognito = true; break
+    case 'popup': remote.type = 'popup'; break
+    case 'keep missing': current.tabs.splice(1, 1); break
+    case 'keep navigated': keep.url += '#new'; break
+    case 'keep loading': keep.status = 'loading'; break
+    case 'duplicate ID': remote.tabs.push(second); break
+    case 'duplicate window': list.push(remote); break
+    case 'missing window': list.pop(); break
+    case 'last tab': remote.tabs.shift(); break
+    case 'failed read': windows.getAll.mockRejectedValueOnce(Error('PRIVATE')); break
+  }
+  await manager.closeSelected(snapshot().confirmation)
+  expect(tabs.remove).not.toHaveBeenCalled()
+  if (reason !== 'stop') expect(snapshot().confirmation).toBeUndefined()
+})
+
+it('rejects two individually safe targets that would collectively empty a window', async () => {
+  const { first, remote, current } = fixture()
+  current.tabs.pop()
+  first.windowId = 5
+  remote.tabs[0] = first
+  await start()
+  manager.choose(duplicates(), 'select')
+  manager.reviewSelection()
+  expect(snapshot().confirmation).toEqual({ count: 2, windows: 1 })
+  await manager.closeSelected(snapshot().confirmation)
+  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(snapshot().message).toMatch(/changed/)
+})
+
+it.each(['navigation', 'keep removed', 'external close', 'window loss', 'revoke', 'stop', 'pinned', 'active', 'audible',
+  'rejection', 'unload cancelled', 'late permission loss'])('stops remaining duplicate work after %s', async reason => {
+  const { second, remove } = await reviewBoth()
+  tabs.remove.mockImplementationOnce(async (id: number) => {
+    if (reason === 'rejection') throw Error('PRIVATE')
+    if (reason === 'unload cancelled') return
+    remove(id)
+    switch (reason) {
+      case 'navigation': second.url += '#new'; break
+      case 'keep removed': remove(2); break
+      case 'external close': remove(5); break
+      case 'window loss': windows.onRemoved.emit(5); break
+      case 'revoke': permissions.onRemoved.emit(permission); break
+      case 'stop': manager.stop(); break
+      case 'pinned': second.pinned = true; break
+      case 'active': second.active = true; break
+      case 'audible': second.audible = true; break
+      case 'late permission loss': permissions.contains.mockResolvedValue(false); break
+    }
+  })
+  await manager.closeSelected(snapshot().confirmation)
+  expect(tabs.remove.mock.calls).toEqual([[4]])
+  if (reason === 'revoke' || reason === 'late permission loss') {
+    expect(snapshot()).toEqual({ access: 'revoked', busy: [], groups: [] })
+  } else if (reason === 'rejection' || reason === 'unload cancelled') {
+    expect(snapshot().message).toMatch(/Could not close|still open/)
+  } else if (reason !== 'stop') {
+    expect(snapshot().message).toMatch(/1 duplicate tab closed.*1 unattempted/)
+    if (reason === 'external close') expect(snapshot().message).toMatch(/elsewhere/)
+  }
+})
+
+it.each(['reload', 'stop', 'revoke'])('invalidates delayed duplicate preflight on %s', async reason => {
+  const { list } = await reviewBoth()
+  const pending = Promise.withResolvers<unknown>()
+  windows.getAll.mockReturnValueOnce(pending.promise)
+  const closing = manager.closeSelected(snapshot().confirmation)
+  await tick()
+  if (reason === 'reload') tabs.onUpdated.emit(2, { status: 'loading' })
+  if (reason === 'stop') manager.stop()
+  if (reason === 'revoke') permissions.onRemoved.emit(permission)
+  pending.resolve(list)
+  await closing
+  expect(tabs.remove).not.toHaveBeenCalled()
+})

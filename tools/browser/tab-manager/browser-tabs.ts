@@ -1,4 +1,6 @@
 import { browser } from 'wxt/browser'
+import { prepare, review, type Change } from './duplicate-close'
+import { closable, detect, indexWindows, matches, planClose, reconcile, type Duplicate, type Selection } from './duplicates'
 import { closeBlock, groups, normal, validId, type Group, type Tab } from './tab-manager'
 
 type Access = 'checking' | 'required' | 'requesting' | 'granted' | 'denied' | 'revoked' | 'error' | 'unavailable' | 'private'
@@ -12,6 +14,12 @@ export type State = {
   error?: string
   pending?: Tab
   busy: number[]
+  duplicates?: Duplicate[]
+  selected?: Selection
+  duplicateQuery?: string
+  confirmation?: { count: number; windows: number }
+  running?: boolean
+  stale?: boolean
 }
 export const initial: State = { access: 'checking', groups: [], busy: [] }
 const permission = { permissions: ['tabs' as const] }
@@ -39,6 +47,9 @@ export function observeTabs(render: (state: State) => void) {
   const revisions = new Map<number, number>()
   let revision = 0
   const interrupted = new Set<number>()
+  const urls = new Map<number, string>()
+  let nextGroup = 0
+  let batch: ReturnType<typeof prepare> | undefined
 
   function show(change: Partial<State>) {
     if (stopped) return
@@ -56,6 +67,8 @@ export function observeTabs(render: (state: State) => void) {
     labels.clear()
     revisions.clear()
     interrupted.clear()
+    urls.clear()
+    batch = undefined
     pendingUrl = undefined
     closing = undefined
     state = { ...initial, access }
@@ -77,7 +90,7 @@ export function observeTabs(render: (state: State) => void) {
   }
 
   async function refresh(manual = true) {
-    if (!active(epoch) || (manual && state.loading)) return
+    if (!active(epoch) || state.running || (manual && state.loading)) return
     clearTimeout(timer)
     timer = undefined
     const session = epoch
@@ -91,8 +104,17 @@ export function observeTabs(render: (state: State) => void) {
       if (host?.incognito) return reset('private')
       const list = await windows.getAll({ populate: true, windowTypes: ['normal'] })
       if (request !== query || !active(session)) return
+      if (revision !== start) return schedule()
       const snapshot = groups(list, host?.id, labels)
       const identified = snapshot.some(group => group.current)
+      const index = indexWindows(list)
+      if (!index) throw new Error('Inconsistent tab list')
+      const previous = state.duplicates ?? []
+      const duplicates = detect(index, snapshot, previous, urls, () => ++nextGroup, revisions)
+      const selected = identified && state.selected?.size
+        ? reconcile(previous, matches(duplicates, state.duplicateQuery ?? ''), state.selected, revisions)
+        : new Set<number>()
+      if ((batch && !batch.valid(index, host)) || selected.size !== (state.selected?.size ?? 0)) cancelBatch(review)
       for (const [id, value] of revisions) if (value <= start) revisions.delete(id)
       if (state.pending) {
         const target = state.pending
@@ -106,14 +128,18 @@ export function observeTabs(render: (state: State) => void) {
           if (block) cancel(block)
         }
       }
-      show({ groups: snapshot, identified, error: undefined, loading: false })
+      show({ groups: snapshot, identified, duplicates, selected, stale: false, error: undefined, loading: false })
     } catch {
-      if (request === query && active(session)) show({ loading: false, error: 'Could not refresh tabs. Try again.' })
+      if (request !== query || !active(session)) return
+      urls.clear()
+      batch = undefined
+      show({ loading: false, duplicates: undefined, selected: undefined, confirmation: undefined,
+        error: 'Could not refresh tabs. Try again.' })
     }
   }
 
   function schedule() {
-    if (timer === undefined && active(epoch)) timer = setTimeout(() => void refresh(false), 80)
+    if (!state.running && timer === undefined && active(epoch)) timer = setTimeout(() => void refresh(false), 80)
   }
 
   function cancel(message?: string) {
@@ -121,16 +147,25 @@ export function observeTabs(render: (state: State) => void) {
     show({ pending: undefined, message })
   }
 
-  function invalidate(id: number, reason = changed) {
-    if (state.busy.includes(id)) interrupted.add(id)
-    revisions.set(id, ++revision)
-    if (state.pending?.id === id) cancel(reason)
+  function safetyChange(change: Change) {
+    revision++
+    batch?.event(change)
+    if (batch?.changed && !state.running) cancelBatch(review)
+    if (!state.stale && state.duplicates?.length) show({ stale: true })
     schedule()
+  }
+
+  function invalidate(id: number, reason = changed, leaving?: number) {
+    if (state.busy.includes(id)) interrupted.add(id)
+    safetyChange({ id, leaving, removed: reason === missing })
+    revisions.set(id, revision)
+    if (state.pending?.id === id) cancel(reason)
   }
 
   function observe() {
     const updated = (id: number, change: { url?: string; status?: string; pendingUrl?: string }) => {
       if ('url' in change || change.pendingUrl || change.status === 'loading') invalidate(id)
+      else if ('pinned' in change || 'audible' in change || 'status' in change) safetyChange({ id })
       else schedule()
     }
     // Another tab leaving can make the target the last tab during validation.
@@ -139,18 +174,20 @@ export function observeTabs(render: (state: State) => void) {
     }
     const removed = (id: number, info: { windowId: number }) => {
       leaving(info?.windowId)
-      invalidate(id, missing)
+      invalidate(id, missing, info?.windowId)
     }
     const detached = (id: number, info: { oldWindowId: number }) => {
       leaving(info?.oldWindowId)
-      invalidate(id)
+      invalidate(id, changed, info?.oldWindowId)
     }
     const moved = (id: number) => invalidate(id)
+    const reordered = (id: number) => safetyChange({ id })
+    const activated = (info: { tabId: number }) => safetyChange({ id: info.tabId })
     const replaced = (added: number, old: number) => { invalidate(old); invalidate(added) }
     const windowRemoved = (id: number) => {
       leaving(id)
+      safetyChange({ closedWindow: id })
       if (state.pending?.windowId === id) cancel('This window is no longer available.')
-      schedule()
     }
     tabs.onUpdated.addListener(updated)
     tabs.onRemoved.addListener(removed)
@@ -158,7 +195,9 @@ export function observeTabs(render: (state: State) => void) {
     tabs.onAttached.addListener(moved)
     tabs.onDetached.addListener(detached)
     windows.onRemoved.addListener(windowRemoved)
-    const changes = [tabs.onCreated, tabs.onMoved, tabs.onActivated, windows.onCreated, windows.onFocusChanged]
+    tabs.onMoved.addListener(reordered)
+    tabs.onActivated.addListener(activated)
+    const changes = [tabs.onCreated, windows.onCreated, windows.onFocusChanged]
     for (const event of changes) event.addListener(schedule)
     return () => {
       tabs.onUpdated.removeListener(updated)
@@ -167,6 +206,8 @@ export function observeTabs(render: (state: State) => void) {
       tabs.onAttached.removeListener(moved)
       tabs.onDetached.removeListener(detached)
       windows.onRemoved.removeListener(windowRemoved)
+      tabs.onMoved.removeListener(reordered)
+      tabs.onActivated.removeListener(activated)
       for (const event of changes) event.removeListener(schedule)
     }
   }
@@ -213,7 +254,7 @@ export function observeTabs(render: (state: State) => void) {
   async function perform(tab: Tab, action: Action, confirmedUrl?: string) {
     const { id, windowId } = tab
     const session = epoch
-    if (!active(session) || state.busy.includes(id) || state.pending || closing) return
+    if (!active(session) || state.busy.includes(id) || state.pending || closing || batch) return
     const group = state.groups.find(win => win.id === windowId)
     if (!group?.tabs.some(t => t.id === id) || revisions.has(id)) {
       show({ message: changed })
@@ -289,6 +330,67 @@ export function observeTabs(render: (state: State) => void) {
     }
   }
 
+  function cancelBatch(message?: string) {
+    if (state.running) return
+    batch = undefined
+    show({ confirmation: undefined, message })
+  }
+
+  function searchDuplicates(duplicateQuery: string) {
+    if (!active(epoch) || state.running) return
+    batch = undefined
+    show({ duplicateQuery, selected: new Set(), confirmation: undefined, message: undefined })
+  }
+
+  function blocked() {
+    return !active(epoch) || !state.identified || state.loading || state.stale || state.error || state.pending || state.busy.length || batch
+  }
+
+  function choose(group: Duplicate, action: 'keep' | 'select' | 'deselect', id?: number) {
+    const groups = state.duplicates
+    if (blocked() || !groups?.includes(group) || !matches([group], state.duplicateQuery ?? '').length) return
+    const selected = new Set(state.selected)
+    if (action === 'keep') {
+      if (id === undefined || !group.members.some(m => m.tab.id === id)) return
+      selected.delete(id)
+      show({ duplicates: groups.map(g => g === group ? { ...g, keep: id, manual: true } : g), selected, message: undefined })
+      return
+    }
+    for (const member of group.members) {
+      if ((id === undefined || member.tab.id === id) && closable(group, member)) {
+        if (action === 'select') selected.add(member.tab.id)
+        else selected.delete(member.tab.id)
+      }
+    }
+    show({ selected, message: undefined })
+  }
+
+  function reviewSelection() {
+    if (blocked() || !state.selected?.size || !state.duplicates) return
+    const dashboard = state.groups.find(g => g.current)?.tabs.find(t => t.self)
+    if (!dashboard) return
+    const plan = planClose(matches(state.duplicates, state.duplicateQuery ?? ''), urls, state.selected, dashboard)
+    if (!plan) return cancelBatch(review)
+    batch = prepare(plan)
+    show({ confirmation: { count: batch.count, windows: batch.windows }, message: undefined })
+  }
+
+  async function closeSelected(confirmation: State['confirmation']) {
+    if (!confirmation || confirmation !== state.confirmation || !batch || state.running || !active(epoch)) return
+    const session = epoch
+    const operation = batch
+    query++
+    clearTimeout(timer)
+    timer = undefined
+    show({ confirmation: undefined, running: true, message: 'Closing selected tabs…' })
+    const current = () => active(session) && operation === batch
+    const message = await operation.execute(() => allowed(session), current)
+    if (!current()) return
+    batch = undefined
+    show({ running: false, selected: new Set(), stale: true, message })
+    await refresh(false)
+  }
+
   function confirm() {
     const target = state.pending
     const url = pendingUrl
@@ -314,6 +416,7 @@ export function observeTabs(render: (state: State) => void) {
 
   return {
     request, revoke, check, refresh, confirm, cancel,
+    searchDuplicates, choose, reviewSelection, closeSelected, cancelBatch,
     act: (tab: Tab, action: Action) => perform(tab, action),
     stop() {
       stopped = true

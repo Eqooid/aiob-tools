@@ -5,9 +5,12 @@ import { paletteShortcut } from '@/core/search'
 import { initial, observeTabs, type Manager, type State } from './browser-tabs'
 import { closeBlock, filter, type Tab } from './tab-manager'
 import { TabRow } from './TabRow'
+import { DuplicateTabsView } from './DuplicateTabsView'
+import { matches, stats } from './duplicates'
 
-function Confirmation({ tab, manager }: { tab: Tab; manager: Manager }) {
+function Confirmation({ tab, batch, manager }: { tab?: Tab; batch?: State['confirmation']; manager: Manager }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const cancel = batch ? manager.cancelBatch : manager.cancel
   useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
@@ -21,16 +24,25 @@ function Confirmation({ tab, manager }: { tab: Tab; manager: Manager }) {
         if (paletteShortcut(event.nativeEvent)) event.stopPropagation()
         if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault()
       }}
-      onCancel={() => manager.cancel()} onClose={() => { if (ref.current && !ref.current.open) manager.cancel() }}>
-      <h2 id="close-heading" className="text-base font-semibold">Close tab?</h2>
+      onCancel={() => cancel()} onClose={() => { if (ref.current && !ref.current.open) cancel() }}>
+      <h2 id="close-heading" className="text-base font-semibold">
+        {batch ? 'Close ' + count(batch.count, 'duplicate tab') + '?' : 'Close tab?'}
+      </h2>
       <div id="close-description" className="mt-3 wrap-anywhere">
-        <bdi className="line-clamp-3 font-medium">{tab.name}</bdi>
-        <p className="text-[13px] text-muted-foreground">{tab.host}</p>
-        <p className="mt-3">{tab.pinned && 'This tab is pinned. '}Unsaved changes may be lost.</p>
+        {tab && <>
+          <bdi className="line-clamp-3 font-medium">{tab.name}</bdi>
+          <p className="text-[13px] text-muted-foreground">{tab.host}</p>
+        </>}
+        {batch && <p>{count(batch.count, 'tab')} in {count(batch.windows, 'window')} will be closed.
+          At least one tab in each group will be kept.</p>}
+        <p className="mt-3">{tab?.pinned && 'This tab is pinned. '}Unsaved changes may be lost.</p>
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <Button variant="secondary" onClick={() => manager.cancel()}>Cancel</Button>
-        <Button className="bg-error text-surface enabled:hover:bg-error enabled:active:bg-error" onClick={() => void manager.confirm()}>Close tab</Button>
+        <Button variant="secondary" onClick={() => cancel()}>Cancel</Button>
+        <Button className="bg-error text-surface enabled:hover:bg-error enabled:active:bg-error"
+          onClick={() => void (batch ? manager.closeSelected(batch) : manager.confirm())}>
+          {batch ? 'Close ' + count(batch.count, 'tab') : 'Close tab'}
+        </Button>
       </div>
     </dialog>
   )
@@ -41,19 +53,31 @@ function count(n: number, noun: string) {
 }
 
 function Overview({ state, manager }: { state: State; manager: Manager }) {
-  const [query, search] = useState('')
+  const [duplicates, setDuplicates] = useState(false)
+  const [allQuery, setAllQuery] = useState('')
+  const query = duplicates ? state.duplicateQuery ?? '' : allQuery
+  const search = duplicates ? manager.searchDuplicates : setAllQuery
   const [collapsed, setCollapsed] = useState<number[]>([])
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const focused = useRef<HTMLLIElement | null>(null)
   const previous = useRef<number[]>([])
-  const matching = useMemo(() => filter(state.groups, query), [state.groups, query])
+  const matching = useMemo(() => filter(state.groups, allQuery), [state.groups, allQuery])
+  const visible = duplicates ? matches(state.duplicates ?? [], state.duplicateQuery ?? '') : []
+  const summary = stats(visible, state.selected ?? new Set())
+  const extra = state.duplicates?.reduce((n, group) => n + group.members.length - 1, 0)
+  const dialogOpen = useRef(false)
+  useLayoutEffect(() => {
+    if (dialogOpen.current && !state.confirmation && document.activeElement === document.body) input.current?.focus()
+    dialogOpen.current = !!state.confirmation
+  }, [state.confirmation])
   const searching = !!query.trim()
   const total = state.groups.reduce((sum, group) => sum + group.tabs.length, 0)
   const hits = matching.reduce((sum, group) => sum + group.tabs.length, 0)
   const sizes = useMemo(() => new Map(state.groups.map(group => [group.id, group.tabs.length])), [state.groups])
 
   useLayoutEffect(() => {
+    if (duplicates) { focused.current = null; return }
     if (collapsed.some(id => !sizes.has(id))) setCollapsed(collapsed.filter(id => sizes.has(id)))
     const lost = focused.current
     if (lost && !lost.isConnected) {
@@ -67,7 +91,7 @@ function Overview({ state, manager }: { state: State; manager: Manager }) {
     }
     previous.current = matching.flatMap(group =>
       !searching && collapsed.includes(group.id) ? [] : group.tabs.map(tab => tab.id))
-  }, [matching, collapsed, sizes, searching])
+  }, [matching, collapsed, sizes, searching, duplicates])
 
   function clear() {
     search('')
@@ -76,29 +100,47 @@ function Overview({ state, manager }: { state: State; manager: Manager }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
+      <div role="group" aria-label="Tab views" className="mb-3 inline-flex rounded-md border bg-surface p-0.5 text-[13px]">
+        {(['All Tabs', 'Duplicates'] as const).map(label => (
+          <button key={label} aria-pressed={duplicates === (label === 'Duplicates')} disabled={state.running}
+            className="rounded-sm px-3 py-1.5 font-medium text-muted-foreground tabular-nums hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-background aria-pressed:text-foreground"
+            onClick={() => {
+              const next = label === 'Duplicates'
+              if (duplicates === next) return
+              manager.searchDuplicates('')
+              setDuplicates(next)
+            }}>
+            {label}{extra !== undefined && ' (' + (label === 'Duplicates' ? extra : total) + ')'}
+          </button>
+        ))}
+      </div>
       <div className="flex items-center gap-2">
         <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-control-border bg-surface px-3 focus-within:outline-2 focus-within:outline-primary">
           <Search size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-          <input ref={input} aria-label="Search tabs" value={query} autoComplete="off" spellCheck={false}
-            placeholder="Search tabs by title, hostname or URL" className="min-w-0 flex-1 outline-none placeholder:text-muted-foreground"
+          <input ref={input} aria-label={duplicates ? 'Search duplicates' : 'Search tabs'} value={query} autoComplete="off" spellCheck={false}
+            readOnly={state.running} placeholder={duplicates ? 'Search duplicates…' : 'Search tabs by title, hostname or URL'}
+            className="min-w-0 flex-1 outline-none placeholder:text-muted-foreground"
             onChange={event => search(event.target.value)}
             onKeyDown={event => {
               if (query && event.key === 'Escape' && !event.nativeEvent.isComposing) { event.preventDefault(); clear() }
             }} />
           {query && <button aria-label="Clear search" className="p-1 focus-visible:outline-primary" onClick={clear}><X size={16} /></button>}
         </div>
-        <Button variant="secondary" disabled={state.loading} onClick={() => void manager.refresh()}>
+        <Button variant="secondary" disabled={state.loading || state.running} onClick={() => void manager.refresh()}>
           <RefreshCw size={15} aria-hidden="true" />Refresh
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 py-2 text-[13px] text-muted-foreground">
-        <p className="tabular-nums">{searching && hits + ' of '}{count(total, 'tab')} · {count(matching.length, 'window')}</p>
+        <p className="tabular-nums">{extra !== undefined && (duplicates
+          ? <>{searching && 'Matching · '}{count(summary.extra, 'extra tab')} · {count(summary.groups, 'group')} · {count(summary.total, 'tab')} · {summary.available} closable</>
+          : <>{searching && hits + ' of '}{count(total, 'tab')} · {count(matching.length, 'window')}</>)}</p>
         <button className="py-1 hover:underline focus-visible:outline-primary" onClick={() => void manager.revoke()}
           title="Disables tab access until you allow it again">Revoke tab access</button>
       </div>
       <p role="status" className="pb-2 text-[13px] empty:sr-only">
         {state.loading ? 'Refreshing tabs…' : state.error || state.message}
       </p>
+      {duplicates ? <DuplicateTabsView groups={visible} state={state} manager={manager} summary={summary} /> : <>
       {!matching.length && !state.loading && !state.error && (
         <p role="status" className="border-t py-6 text-center text-muted-foreground">
           {searching ? 'No tabs match your search.' : 'No available tabs.'}
@@ -128,7 +170,8 @@ function Overview({ state, manager }: { state: State; manager: Manager }) {
           )
         })}
       </div>
-      {state.pending && <Confirmation tab={state.pending} manager={manager} />}
+      </>}
+      {(state.pending || state.confirmation) && <Confirmation tab={state.pending} batch={state.confirmation} manager={manager} />}
     </div>
   )
 }

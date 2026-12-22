@@ -15,6 +15,12 @@ it('exposes Tab Manager through Browser Tools and dashboard discovery only', () 
   for (const term of ['tabs', 'switch', 'mute', 'pin', 'browser', 'windows']) expect(searchDashboard(term)).toContain(tool)
 })
 
+it.each(['duplicate', 'duplicates', 'duplicate tabs', 'find duplicates', 'duplicate detector', 'cleanup tabs'])(
+  'finds Tab Manager for "%s"', term => {
+    expect(searchDashboard(term)).toContain(toolRegistry.getToolById('tab-manager'))
+  },
+)
+
 it('discovers Text Diff through dashboard search and keeps its editor dashboard-only', () => {
   const tool = toolRegistry.getToolById('text-diff')
   expect(tool).toMatchObject({ name: 'Text Diff', category: 'developer', interfaces: ['dashboard'], loadComponent: expect.any(Function) })

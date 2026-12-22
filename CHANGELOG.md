@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added exact URL duplicate detection in Tab Manager with protected tabs, manual selection and confirmed cleanup across windows.
 - Fixed Tab Manager hiding valid titles with issue numbers and ordinary punctuation in the tab list and search results.
 - Added Tab Manager under Browser Tools with optional tab access, local search, live window groups and individual switch, pin, mute and confirmed close actions.
 - Fixed inconsistent end-of-file markers on unchanged lines in Text Diff clipboard reports when Ignore empty lines is enabled.

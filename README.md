@@ -45,6 +45,14 @@ Search runs locally over titles, hosts, ports and sanitized HTTP(S) addresses in
 
 Select a row to activate its tab and focus the window. The actions menu can pin, unpin, mute, unmute or close one tab. Closing always requires confirmation. Check the title and hostname carefully, especially for pinned tabs. Unsaved work can be lost. The tool protects its own dashboard and checks for another tab in the target window before removal. A navigation, move or replacement can cancel confirmation. Browser checks and removal are separate operations, so a simultaneous external change can still race the final check. Loading tabs and tabs without a reliable identity may be unavailable for closing.
 
+### Duplicate tabs
+
+In Tab Manager, select **Duplicates** to compare tabs across normal windows using the same optional tab access. The count shows extra tabs beyond one per group, including protected tabs. Matching uses the exact committed HTTP or HTTPS address the browser reports, including the query, parameter order and fragment. Full addresses are compared locally in memory. Search uses the same sanitized fields as **All Tabs** and shows the entire matching group.
+
+Private tabs, internal and extension pages, files, addresses with credentials, pending navigations and tabs with incomplete or invalid information are excluded. Discarded tabs can qualify without being reloaded. Pinned, active, audible and last-in-window tabs are protected. Each group also keeps one tab, preferring pinned, then active, then audible, then the dashboard window, then browser order. Use **Keep** to change it.
+
+Select individual tabs or check a group to select its closable tabs. Changing the search or leaving Duplicates clears selection. Review the tab and window counts before confirming **Close selected**. Identical addresses can have different page state, and closing can lose unsaved work. The tool rechecks the remaining selection before each close and stops if safety checks fail. Browser changes can still race a close, and completed closes cannot be rolled back by Tab Manager.
+
 To smoke test in Chrome and Edge, use a clean profile with a production build and disposable tabs across two normal windows. Decline, retry and grant access. Filter by a title and port, clear the search and switch windows. Test pinning, muting and live changes from the browser. Cancel a close, navigate during confirmation and then confirm a separate disposable close. Check the dashboard and last-tab protections. Revoke access and verify the list disappears. Check Page Inspector with and without a toolbar invocation.
 
 ## Side Panel (unreleased)
