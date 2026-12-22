@@ -5,6 +5,7 @@ import { textDiff } from '../../tools/developer/text-diff/definition'
 import { jwtDecoder } from '../../tools/developer/jwt-decoder/definition'
 import { uuidGenerator } from '../../tools/developer/uuid-generator/definition'
 import { pageInspector } from '../../tools/inspector/page-inspector/definition'
+import { urlParser } from '../../tools/network/url-parser/definition'
 import type { ToolCategory, ToolDefinition, ToolInterface } from './types'
 
 export function createToolRegistry(definitions: readonly ToolDefinition[]) {
@@ -47,6 +48,8 @@ export function createToolRegistry(definitions: readonly ToolDefinition[]) {
   }
 }
 
-const registeredTools: readonly ToolDefinition[] = [jsonFormatter, jwtDecoder, base64Converter, uuidGenerator, textDiff, tabManager, pageInspector]
+const registeredTools: readonly ToolDefinition[] = [
+  jsonFormatter, jwtDecoder, base64Converter, uuidGenerator, textDiff, tabManager, pageInspector, urlParser,
+]
 
 export const toolRegistry = createToolRegistry(registeredTools)

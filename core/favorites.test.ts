@@ -12,6 +12,12 @@ const uuid = 'uuid-generator'
 const key = 'local:favoriteToolIds'
 const ids = dashboardTools.map(tool => tool.id)
 
+it('prioritizes the URL editor in popup favorites', () => {
+  const favorites = favoriteIds(['url-parser'])
+  expect(favorites).toEqual(['url-parser'])
+  expect(orderPopupTools(dashboardTools, favorites, '')[0]?.id).toBe('url-parser')
+})
+
 it('favorites Tab Manager through ordinary dashboard metadata', () => {
   const favorite = favoriteIds(['tab-manager'])
   expect(favorite).toEqual(['tab-manager'])

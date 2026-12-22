@@ -5,6 +5,17 @@ import type { ToolDefinition } from './types'
 import { resolveTool } from '../dashboard'
 import { searchDashboard } from '../search'
 
+it('discovers the dashboard URL editor in Network and through global search', () => {
+  const tool = toolRegistry.getToolById('url-parser')
+  expect(tool).toMatchObject({ name: 'URL Parser & Query Editor', category: 'network', interfaces: ['dashboard'] })
+  expect(toolRegistry.getToolsByCategory('network')).toContain(tool)
+  expect(resolveTool('#tool/url-parser')).toBe(tool)
+  for (const query of ['URL', 'uri', 'query editor', 'query string', 'query parameters', 'url builder',
+    'url encode', 'url decode', 'percent encoding', 'redirect uri', 'url components']) {
+    expect(searchDashboard(query)).toContain(tool)
+  }
+})
+
 it('exposes Tab Manager through Browser Tools and dashboard discovery only', () => {
   const tool = toolRegistry.getToolById('tab-manager')
   expect(tool).toMatchObject({ name: 'Tab Manager', category: 'browser', interfaces: ['dashboard'] })

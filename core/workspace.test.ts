@@ -3,6 +3,23 @@ import { updateWorkspace, type ToolWorkspaces } from './workspace'
 import { decodeJwt } from '../tools/developer/jwt-decoder/jwt'
 import { initialWorkspace, swap } from '../tools/developer/base64-converter/base64'
 import { initialWorkspace as uuidDefaults } from '../tools/developer/uuid-generator/uuid'
+import { edit, initial, parse } from '../tools/network/url-parser/url-parser'
+
+it('preserves independent URL drafts across tool navigation and resets only the current view', () => {
+  const input = 'https://example.test/?tag=a&tag=b'
+  const draft = edit(parse(input).source!.rows, 1, 'value', 'new')
+  const workspaces: Partial<ToolWorkspaces> = {}
+  const editor = updateWorkspace(workspaces, 'url-parser', initial, { ...initial, input, draft })
+  const codec = updateWorkspace(editor, 'url-parser', initial, current => ({
+    ...current, view: 'Encode / Decode', codec: { mode: 'Full URI', input: 'hello world' },
+  } as const))
+  const away = updateWorkspace(codec, 'json-formatter', empty, { ...empty, input: '{}' })
+  expect(away['url-parser']).toMatchObject({ input, draft, view: 'Encode / Decode' })
+  const reset = updateWorkspace(away, 'url-parser', initial, current => ({ ...current, draft: undefined }))
+  expect(reset['url-parser']).toMatchObject({ input, codec: { input: 'hello world' } })
+  expect(reset['json-formatter']).toEqual({ input: '{}', output: '' })
+  expect(workspaces).toEqual({})
+})
 
 it('keeps the UUID batch version independent from settings and clears only the batch', () => {
   const id = 'uuid-generator'

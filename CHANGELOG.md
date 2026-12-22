@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added URL Parser & Query Editor for inspecting URLs, editing ordered query parameters with repeated keys and converting URI text locally.
 - Added exact URL duplicate detection in Tab Manager with protected tabs, manual selection and confirmed cleanup across windows.
 - Fixed Tab Manager hiding valid titles with issue numbers and ordinary punctuation in the tab list and search results.
 - Added Tab Manager under Browser Tools with optional tab access, local search, live window groups and individual switch, pin, mute and confirmed close actions.

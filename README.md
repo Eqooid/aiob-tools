@@ -33,6 +33,18 @@ sha256sum -c SHA256SUMS.txt
 
 Copy any drafts you need before reloading. Download and extract the new production ZIP separately, then back up the existing extension folder if needed. Replace its contents with the new build at the same path. In the same browser profile, select **Reload** on the extension management page, reopen the dashboard and check favorites and appearance. Avoid uninstalling during updates because removal can delete local preferences.
 
+## URL Parser & Query Editor (unreleased)
+
+Open **Network Tools → URL Parser & Query Editor** or search for **URL** in the popup or dashboard. Paste an absolute HTTP or HTTPS URL into **Parser & Editor**. The tool never requests or opens it. **Original components** shows the browser's normalized interpretation, which can change host casing, encode Unicode or hide a default port. Embedded credentials stay out of that list but remain in the original and generated URLs. Review sensitive values before copying.
+
+Edit keys and values in order, including individual occurrences of a repeated key. Query fields decode once, with `+` interpreted as a space and `%2B` as a literal plus. Invalid percent escapes or UTF-8 leave the affected field in its raw form with a warning. Editing it treats the replacement as decoded text. A new blank row contributes nothing until you enter a key or value.
+
+**Generated URL** keeps the original spelling, surrounding whitespace, bare flags, repeated separators and fragment where untouched. Only edited fields use form encoding. Removing the last parameter removes the query delimiter. **Reset changes** restores the original query exactly. Editing signed URLs may invalidate their signatures.
+
+In **Encode / Decode**, use **Component** for a single value or **Full URI** to preserve URI separators. Both modes follow JavaScript URI rules and leave literal plus signs unchanged when decoding. **Swap** exchanges input and output without running another conversion.
+
+Both views work locally and keep independent drafts in this dashboard tab's memory across tool changes. Reloading or closing the dashboard discards them. Copy actions write to the clipboard only when requested.
+
 ## Tab Manager (unreleased)
 
 Open **Browser Tools → Tab Manager** in the dashboard, search for **tabs** in the popup or command palette, or use `dashboard.html#tool/tab-manager`. You can favorite the tool before granting access.
