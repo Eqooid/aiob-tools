@@ -39,6 +39,57 @@ it('bounds and isolates plain titles, removes control characters and falls back 
   expect(list[0]?.tabs.map(t => t.name)).toEqual(['開発 <b>title</b>', '🌍'.repeat(256), ...Array(5).fill('URL unavailable')])
 })
 
+function titled(title?: string) {
+  const url = 'https://user:PRIVATE@example.com/project/issues?token=PRIVATE#details'
+  return snapshot([{ ...win, tabs: [{ ...tab, id: 2, title, url, pendingUrl: 'https://pending.test/PRIVATE' }] }])
+}
+
+it.each([
+  'Fix login · Issue #123', 'Pull Request #456', 'Release #12', 'Discussion #789',
+  'Bug #42: Authentication failed', 'C# Documentation', 'C# Programming Guide',
+  'What is TypeScript?', 'How does React work?', 'Version 2.0 — Release Notes',
+  'Task #123 — Update dashboard', 'GitHub Actions #154', 'Feature request (#234)',
+  'Chapter #5', 'Q&A: Browser Extensions', 'แก้ไข #42 — เข้าสู่ระบบ', '修正 #123 🚀',
+  'Why?!', 'Is this ready? (issue #12, #34)', '“Really?”', '#456 — เปิดใช้งาน',
+])('preserves readable punctuation in display and search %#', title => {
+  const list = titled(title)
+  expect(list[0]?.tabs[0]?.name).toBe(title)
+  expect(filter(list, title.toLowerCase())).toEqual(list)
+  expect(JSON.stringify(list)).not.toContain('PRIVATE')
+})
+
+it('matches issue numbers only present in the title and excludes private address components', () => {
+  const list = titled('Fix authentication bug · Issue #123')
+  for (const term of ['Fix authentication', 'authentication', 'BUG', 'Issue', 'issue', '#123', '123', 'example.com', '/project/issues']) {
+    expect(filter(list, term)[0]?.tabs[0]?.id).toBe(2)
+  }
+  for (const term of ['user:', 'token=', 'private', '#details', 'pending.test']) {
+    expect(filter(list, term)).toEqual([])
+  }
+})
+
+it.each([
+  'https://example.com?token=PRIVATE', 'https://example.com/path?api_key=PRIVATE',
+  'https://example.com#access_token=PRIVATE', 'https://example.com/path#PRIVATE',
+  'example.com?api_key=PRIVATE', 'example.com/path?token=PRIVATE', 'example.com#access_token=PRIVATE',
+  'localhost:3000/callback?code=PRIVATE', '/callback?code=PRIVATE', '?token=PRIVATE', '#access_token=PRIVATE',
+  'https://username:PRIVATE@example.com', 'file:///C:/Users/PRIVATE/document.txt', 'C:\\Users\\PRIVATE\\document.txt',
+  'javascript:alert(PRIVATE)', 'data:text/plain,PRIVATE', 'blob:https://example.com/PRIVATE',
+  'Issue #123 — see https://example.com/path#PRIVATE', 'Sign in · example.com/login?code=PRIVATE',
+  'Task (#42) #123=PRIVATE', 'example.com#123', 'example.com/path#PRIVATE', 'example.com?PRIVATE',
+  'Issue #123 · ?to\u202eken=PRIVATE', '   ', '', undefined, 'A'.repeat(4097),
+])('uses only the fallback and safe address for URL-like or unavailable titles %#', title => {
+  const list = titled(title)
+  expect(list[0]?.tabs[0]).toMatchObject({ name: 'example.com', search: 'example.com\nhttps://example.com/project/issues' })
+  expect(filter(list, 'PRIVATE')).toEqual([])
+})
+
+it('removes control and bidi overrides before indexing title references', () => {
+  const list = titled('\u202eFix\u0000 login · Issue #1\u206623\u2069')
+  expect(list[0]?.tabs[0]?.name).toBe('Fix login · Issue #123')
+  expect(filter(list, '#123')).toEqual(list)
+})
+
 it('keeps private, malformed and unsupported windows and tabs out of the list', () => {
   const others = ['popup', 'devtools', 'panel', undefined].map(type => ({ ...win, type }))
   expect(snapshot([...others, { ...win, id: undefined }, { ...win, incognito: true },

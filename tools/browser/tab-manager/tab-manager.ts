@@ -28,7 +28,16 @@ function title(raw: string | undefined, fallback: string) {
   if (!raw || raw.length > 4096) return fallback
   const clean = raw.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim()
   // Browsers sometimes use the entire URL or a local path as a temporary title.
-  if (!clean || /:\/\/|(?:data|blob|file|javascript|about):|[?#]\S|[\\/]{2}|[a-z]:\\|^\/|\S+:\S+@/i.test(clean)) return fallback
+  if (!clean || /:\/\/|(?:data|blob|file|javascript|about):|[\\/]{2}|[a-z]:\\|^\//i.test(clean)) return fallback
+  for (const word of clean.split(/\s+/)) {
+    const colon = word.indexOf(':', 1)
+    if (colon !== -1 && word.lastIndexOf('@') > colon + 1) return fallback
+    // Allow standalone issue numbers and closing punctuation, but not attached URL fragments.
+    const marker = word.search(/[?#]/)
+    if (marker === -1) continue
+    if (/^\(?#\d+[),.:;!?]*$/.test(word)) continue
+    if (!/^[?!#…"'”’)]*$/.test(word.slice(marker))) return fallback
+  }
   return Array.from(clean).slice(0, 256).join('')
 }
 
