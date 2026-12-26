@@ -12,6 +12,11 @@ const uuid = 'uuid-generator'
 const key = 'local:favoriteToolIds'
 const ids = dashboardTools.map(tool => tool.id)
 
+it('prioritizes Timestamp Converter in popup favorites', () => {
+  const favorite = favoriteIds(['timestamp-converter'])
+  expect(orderPopupTools(dashboardTools, favorite, '')[0]?.id).toBe('timestamp-converter')
+})
+
 it('prioritizes the URL editor in popup favorites', () => {
   const favorites = favoriteIds(['url-parser'])
   expect(favorites).toEqual(['url-parser'])

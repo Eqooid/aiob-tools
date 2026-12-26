@@ -5,6 +5,15 @@ import type { ToolDefinition } from './types'
 import { resolveTool } from '../dashboard'
 import { searchDashboard } from '../search'
 
+it('discovers Timestamp Converter as a dashboard-only developer tool', () => {
+  const tool = toolRegistry.getToolById('timestamp-converter')
+  expect(tool).toMatchObject({ name: 'Timestamp Converter', category: 'developer', interfaces: ['dashboard'] })
+  expect(toolRegistry.getToolsByCategory('developer')).toContain(tool)
+  expect(resolveTool('#tool/timestamp-converter')).toBe(tool)
+  for (const term of ['epoch', 'unix', 'ISO 8601', '.NET', 'dotnet', 'ticks', 'time zone', 'timezone', 'microseconds',
+    'nanoseconds', 'time converter', 'date converter', 'UTC', 'GMT']) expect(searchDashboard(term)).toContain(tool)
+})
+
 it('discovers the dashboard URL editor in Network and through global search', () => {
   const tool = toolRegistry.getToolById('url-parser')
   expect(tool).toMatchObject({ name: 'URL Parser & Query Editor', category: 'network', interfaces: ['dashboard'] })

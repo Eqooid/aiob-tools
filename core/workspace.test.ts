@@ -4,6 +4,18 @@ import { decodeJwt } from '../tools/developer/jwt-decoder/jwt'
 import { initialWorkspace, swap } from '../tools/developer/base64-converter/base64'
 import { initialWorkspace as uuidDefaults } from '../tools/developer/uuid-generator/uuid'
 import { edit, initial, parse } from '../tools/network/url-parser/url-parser'
+import { initial as timestampDefaults } from '../tools/developer/timestamp-converter/timestamp'
+
+it('preserves timestamp precision, mode, calendar and zones while another tool changes', () => {
+  const state: Partial<ToolWorkspaces> = {}
+  const draft = { ...timestampDefaults, mode: 'Date & Time', format: 'Unix nanoseconds',
+    input: '1735689600123456789', calendar: { ...timestampDefaults.calendar, date: '2025-01-01' },
+    zones: ['Europe/London'] } as const
+  const saved = updateWorkspace(state, 'timestamp-converter', timestampDefaults, { ...draft, zones: [...draft.zones] })
+  const away = updateWorkspace(saved, 'url-parser', initial, initial)
+  expect(away['timestamp-converter']).toEqual(draft)
+  expect(state).toEqual({})
+})
 
 it('preserves independent URL drafts across tool navigation and resets only the current view', () => {
   const input = 'https://example.test/?tag=a&tag=b'

@@ -33,6 +33,18 @@ sha256sum -c SHA256SUMS.txt
 
 Copy any drafts you need before reloading. Download and extract the new production ZIP separately, then back up the existing extension folder if needed. Replace its contents with the new build at the same path. In the same browser profile, select **Reload** on the extension management page, reopen the dashboard and check favorites and appearance. Avoid uninstalling during updates because removal can delete local preferences.
 
+## Timestamp Converter (unreleased)
+
+Open **Developer Tools → Timestamp Converter** or search for **epoch** in the popup or dashboard. **Timestamp / ISO** accepts signed Unix seconds with up to nine fractional digits, integer Unix milliseconds, microseconds or nanoseconds, **.NET UTC Ticks** and ISO 8601. Ticks count 100 ns intervals since 0001-01-01 UTC. The converter assumes UTC and cannot infer DateTimeKind.
+
+**Auto detect** is a heuristic. A date prefix selects ISO and decimals select seconds. Ignoring the sign and leading zeros, integers with up to 10 digits default to seconds, 11–13 to milliseconds, 14–16 to microseconds and longer values to nanoseconds. Positive 18-digit values representing ticks in 1970–2099 take precedence over nanoseconds. Check the interpretation and select a format explicitly for ambiguous values such as `1000` or zero. Input is limited to 128 characters to bound integer parsing.
+
+ISO input uses `YYYY-MM-DDTHH:mm:ss`, optional fractional seconds (1–9 digits) and a required `Z` or signed offset from `-14:00` to `+14:00`. Both calendar input and the resulting UTC instant must fall in years 0001–9999. Leap seconds are unsupported. Exact seconds and ISO output preserve nanoseconds. Integer results round down toward negative infinity when smaller units are lost.
+
+**Date & Time** keeps an independent draft with millisecond precision. Choose UTC, browser local time or a signed offset. For a skipped or repeated local time, choose a valid time or supply an explicit offset. **Time zones** compares the same instant using the browser's available timezone rules, including daylight saving time. Dates outside the display range are unavailable.
+
+The current Unix clock uses the local system clock while the tool is visible. **Use current time** captures one millisecond-precision snapshot in the selected format, ISO for Auto detect or UTC for Date & Time. Relative time updates in seconds, minutes, hours or days without changing the snapshot. All conversion is local. Drafts and added zones survive tool changes in memory until the dashboard tab reloads or closes.
+
 ## URL Parser & Query Editor (unreleased)
 
 Open **Network Tools → URL Parser & Query Editor** or search for **URL** in the popup or dashboard. Paste an absolute HTTP or HTTPS URL into **Parser & Editor**. The tool never requests or opens it. **Original components** shows the browser's normalized interpretation, which can change host casing, encode Unicode or hide a default port. Embedded credentials stay out of that list but remain in the original and generated URLs. Review sensitive values before copying.
