@@ -33,6 +33,16 @@ sha256sum -c SHA256SUMS.txt
 
 Copy any drafts you need before reloading. Download and extract the new production ZIP separately, then back up the existing extension folder if needed. Replace its contents with the new build at the same path. In the same browser profile, select **Reload** on the extension management page, reopen the dashboard and check favorites and appearance. Avoid uninstalling during updates because removal can delete local preferences.
 
+## Link Extractor (unreleased)
+
+On an HTTP or HTTPS page, click the Aiob Tools toolbar icon and choose **Link Extractor**, or use **Open Side Panel → Link Extractor**. Dashboard search and Favorites show how to open it on a webpage. Choose **Extract links** or **Refresh links** for a local snapshot. Changing tabs, navigating, refreshing the page, leaving the tool or clearing results discards the snapshot. If access is missing, invoke the toolbar icon on the intended page and refresh the panel's page information. Browser restrictions still apply.
+
+The tool reads main-document HTML `a[href]` and `area[href]` in order, excluding frames, shadow trees and editable content. Relative references use the document base. HTTP and HTTPS links are internal when the hostname matches exactly, even across schemes or ports. Other subdomains are external. A fragment on the same resolved document, including its query, is an anchor. Email and telephone links can be copied and exported. Only HTTP and HTTPS destinations can be opened in a background tab. Unsupported schemes and embedded credentials are skipped. Download indicates an HTML attribute, with no check of server behavior.
+
+Search text, URLs, original hrefs or hostnames and combine a category or download filter with a hostname. **Hide duplicate URLs** keeps the first matching occurrence of each exact resolved URL after filtering, preserving query order and fragments. **Select all** includes filtered rows beyond the current batch. Hidden selections are removed. Choose **All** (including duplicates), **Filtered** or **Selected** for copying and export in document order. TXT and clipboard use one URL per line. UTF-8 CSV includes metadata and prefixes potential spreadsheet formulas with an apostrophe. URLs may include sensitive parameters. Review them before sharing.
+
+Limits are 10,000 candidate links, 5,000 returned occurrences, 100,000 node visits including label traversal, 128 label nodes per link and 2 MiB of serialized extraction data. Lists load 100 rows at a time. URLs over 8,192 UTF-16 units are skipped. Labels and other metadata are capped at 500 units, with incomplete fields flagged per row in details and CSV. Partial counts describe the captured subset. Results remain in memory. Popup routing uses only a short-lived window-specific timestamp in extension session storage.
+
 ## Regex Tester (unreleased)
 
 Open **Developer Tools → Regex Tester** and enter a JavaScript (ECMAScript) pattern without slash delimiters. Toggle `g` (on by default), `i`, `m`, `s`, `u` and `y`. **Match** highlights results and lists zero-length matches by position. Expand a row to inspect captures. Positions are zero-based UTF-16 offsets with an exclusive end. **Replace** previews JavaScript string substitutions such as `$1` and `$<name>` without changing the input. Syntax support follows your browser.
@@ -149,7 +159,7 @@ In Favorites, Tab to a filled star and press Space or Enter. Focus should move t
 
 ## Search tools
 
-Start typing as soon as the popup opens, or choose **Search tools** in the dashboard header from any tool. The popup opens a new dashboard tab. The dashboard palette switches tools in the current tab and preserves each workspace across Back and Forward. Dismissing the palette returns focus without changing the route.
+Start typing as soon as the popup opens, or choose **Search tools** in the dashboard header from any tool. The popup opens dashboard tools in a new tab and Link Extractor in the Side Panel. The dashboard palette switches tools in the current tab and preserves each workspace across Back and Forward. Dismissing the palette returns focus without changing the route.
 
 Search matches parts of names and keywords in registration order, ignoring case and surrounding spaces. Underlines show name matches. Keyword matches such as `beautify`, `oauth`, `utf8` and `guid` can find tools even when the name has no matching text.
 
@@ -287,7 +297,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 - `core/favorites.ts` validates IDs and serializes toggles with a Web Lock shared by extension pages. `hooks/useFavorites.ts` subscribes once per visible list and displays confirmed changes.
 - `entrypoints/popup/` contains the React toolbar UI, navigation helper and tests.
 - `entrypoints/dashboard/` builds the independent `dashboard.html` page.
-- `entrypoints/sidepanel/` hosts `tools/inspector/page-inspector/` with the window-scoped tab observer in `core/active-tab.ts`.
+- `entrypoints/sidepanel/` hosts Page Inspector and Link Extractor with the window-scoped tab observer in `core/active-tab.ts`.
 - `components/` contains the shared identity and a customized shadcn/ui Button. `components.json` configures aliases and `lib/utils.ts` merges classes.
 - `assets/styles/globals.css` defines shared Tailwind CSS v4 tokens and native color schemes.
 - `public/icon/` contains local PNG icons.
@@ -298,7 +308,7 @@ After rebuilding, use **Reload** on the extension management page and reopen the
 The production `toolRegistry` in `core/registry/registry.ts` reads an explicit list of tools defined in source code. Each `ToolDefinition` in `types.ts` has a stable kebab-case ID, display name, description, category, Lucide icon reference, keywords, supported execution interfaces and a typed `loadComponent` function. All fields are readonly.
 
 - Categories include `developer`, `browser`, `inspector`, `network`, `content`, `media`, `productivity` and `ai`.
-- Interfaces include `popup`, `dashboard` and `sidepanel`. Page Inspector is exclusive to the Side Panel.
+- Interfaces include `popup`, `dashboard` and `sidepanel`. Page Inspector and Link Extractor run exclusively in the Side Panel.
 
 Use `getAllTools()`, `getToolsByCategory(category)` or `getToolsByInterface(target)` on `toolRegistry` to list tools in registration order. `getToolById(id)` matches an exact, case-sensitive ID and returns `undefined` when absent.
 

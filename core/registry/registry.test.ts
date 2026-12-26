@@ -2,8 +2,19 @@ import { Braces, Globe, KeyRound } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { createToolRegistry, toolRegistry } from './registry'
 import type { ToolDefinition } from './types'
-import { resolveTool } from '../dashboard'
-import { searchDashboard } from '../search'
+import { catalogHash, resolveTool } from '../dashboard'
+import { searchCatalog, searchDashboard } from '../search'
+
+it('discovers Link Extractor through a Content Tools shortcut without mounting it in the dashboard', () => {
+  const tool = toolRegistry.getToolById('link-extractor')!
+  expect(tool.interfaces).toEqual(['sidepanel'])
+  expect(toolRegistry.getToolsByCategory('content')).toContain(tool)
+  for (const term of ['HREF', 'hyperlink', 'internal', 'download', 'content', 'anchor']) {
+    expect(searchCatalog(term)).toContain(tool)
+  }
+  expect(catalogHash(tool.id)).toBe('#panel/link-extractor')
+  expect(resolveTool('#tool/link-extractor')).toBeUndefined()
+})
 
 it('discovers Regex Tester as a dashboard-only developer tool', () => {
   const tool = toolRegistry.getToolById('regex-tester')

@@ -2,7 +2,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ToolSearch } from '@/components/shared/ToolSearch'
 import { Button } from '@/components/ui/button'
-import { resolveTool, toolHash } from '@/core/dashboard'
+import { resolveTool, catalogHash } from '@/core/dashboard'
 import { paletteShortcut } from '@/core/search'
 
 export function CommandPalette() {
@@ -52,7 +52,7 @@ export function CommandPalette() {
     close()
     if (resolveTool(location.hash)?.id === id) return
     trigger.current?.focus()
-    location.hash = toolHash(id)
+    location.hash = catalogHash(id)
   }
 
   function handleKey(event: KeyboardEvent<HTMLDialogElement>) {

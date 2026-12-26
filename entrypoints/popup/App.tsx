@@ -53,6 +53,13 @@ export default function App() {
   }
 
   async function handleOpen(id?: string) {
+    if (id === 'link-extractor') {
+      // The popup may close before the panel mounts. Pass only a short-lived navigation intent.
+      if (windowId != null) {
+        void browser.storage.session.set({ ['openLinks:' + windowId]: Date.now() }).catch(() => {})
+      }
+      return openPanel()
+    }
     const current = ++revision.current
     setFeedback(undefined)
     try {

@@ -1,12 +1,12 @@
 import { storage } from 'wxt/utils/storage'
-import { dashboardTools } from './dashboard'
+import { catalogTools } from './dashboard'
 import type { ToolDefinition } from './registry/types'
 
 const key = 'local:favoriteToolIds'
 
 export function favoriteIds(value: unknown): string[] {
   if (!Array.isArray(value)) return []
-  return dashboardTools.filter(tool => value.includes(tool.id)).map(tool => tool.id)
+  return catalogTools.filter(tool => value.includes(tool.id)).map(tool => tool.id)
 }
 
 export function orderPopupTools(tools: readonly ToolDefinition[], ids: readonly string[], query: string) {
@@ -35,7 +35,7 @@ export function watchFavorites(onChange: (ids: string[]) => void, onError: () =>
 }
 
 export async function toggleFavorite(id: string) {
-  if (!dashboardTools.some(tool => tool.id === id)) return
+  if (!catalogTools.some(tool => tool.id === id)) return
   // Serialize read-modify-write across extension pages, including rapid clicks.
   return navigator.locks.request(key, async () => {
     const ids = favoriteIds(await storage.getItem<unknown>(key))

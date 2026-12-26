@@ -1,5 +1,10 @@
+import { catalogTools } from './dashboard'
 import { toolRegistry } from './registry/registry'
 import type { ToolDefinition } from './registry/types'
+
+export function searchCatalog(query: string) {
+  return toolRegistry.searchTools(query).filter(tool => catalogTools.includes(tool))
+}
 
 export function searchDashboard(query: string, registry = toolRegistry) {
   return registry.searchTools(query).filter(tool => tool.interfaces.includes('dashboard'))

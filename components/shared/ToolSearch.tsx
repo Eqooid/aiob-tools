@@ -1,7 +1,7 @@
 import { ChevronRight, Search, X } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import type { ToolQuickAction } from '@/core/registry/types'
-import { nameParts, searchDashboard, searchKey, selectedTool, shouldClearPopupSearch } from '@/core/search'
+import { nameParts, searchCatalog, searchKey, selectedTool, shouldClearPopupSearch } from '@/core/search'
 import { Button } from '@/components/ui/button'
 import { orderPopupTools } from '@/core/favorites'
 import type { Favorites } from '@/hooks/useFavorites'
@@ -25,7 +25,7 @@ const focus = 'cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-
 export function ToolSearch({ ref, favorites, onOpen, onQuickAction, onQueryChange, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string>()
-  const matches = searchDashboard(query)
+  const matches = searchCatalog(query)
   const results = favorites?.ids ? orderPopupTools(matches, favorites.ids, query) : matches
   const active = selectedTool(results, selected)
   const input = useRef<HTMLInputElement>(null)

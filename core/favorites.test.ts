@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { dashboardTools } from './dashboard'
 import { favoriteIds, orderPopupTools, toggleFavorite, watchFavorites } from './favorites'
-import { searchDashboard } from './search'
+import { searchCatalog, searchDashboard } from './search'
 
 const storage = vi.hoisted(() => ({ getItem: vi.fn(), setItem: vi.fn(), watch: vi.fn() }))
 vi.mock('wxt/utils/storage', () => ({ storage }))
@@ -11,6 +11,12 @@ const jwt = 'jwt-decoder'
 const uuid = 'uuid-generator'
 const key = 'local:favoriteToolIds'
 const ids = dashboardTools.map(tool => tool.id)
+
+it('favorites the Link Extractor shortcut in popup and catalog order', () => {
+  const favorite = favoriteIds(['link-extractor'])
+  expect(orderPopupTools(searchCatalog(''), favorite, '')[0]?.id).toBe('link-extractor')
+  expect(favoriteIds([...favorite, json])).toEqual([json, 'link-extractor'])
+})
 
 it('prioritizes Regex Tester in popup favorites', () => {
   const favorites = favoriteIds(['regex-tester'])

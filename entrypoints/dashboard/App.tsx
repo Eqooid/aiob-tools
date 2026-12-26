@@ -3,7 +3,7 @@ import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, useSyncEx
 import { ThemeSelector } from '@/components/shared/ThemeSelector'
 import { Brand } from '@/components/Brand'
 import { Button } from '@/components/ui/button'
-import { dashboardTools, resolveTool, toolHash } from '@/core/dashboard'
+import { catalogHash, catalogTools, dashboardTools, resolveTool } from '@/core/dashboard'
 import { CommandPalette } from './CommandPalette'
 import { FavoriteButton, FavoriteError } from '@/components/shared/FavoriteButton'
 import { useFavorites } from '@/hooks/useFavorites'
@@ -40,8 +40,8 @@ function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
   const browse = useRef<HTMLAnchorElement>(null)
   const [pending, setPending] = useState<{ id: string; confirmed: boolean }>()
   const tools = onlyFavorites
-    ? dashboardTools.filter(tool => favorites.ids?.includes(tool.id))
-    : dashboardTools
+    ? catalogTools.filter(tool => favorites.ids?.includes(tool.id))
+    : catalogTools
 
   // The storage notification and the local write promise can arrive in either order.
   // Wait for the committed DOM so the replacement control is ready before paint.
@@ -86,7 +86,7 @@ function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
         ),
         <div key={tool.id} className={'flex items-center gap-2 border-b pr-1' + (onlyFavorites ? ' first-of-type:border-t' : '')}>
           <a
-            href={toolHash(tool.id)}
+            href={catalogHash(tool.id)}
             className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
           >
             <tool.icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
@@ -126,6 +126,7 @@ export default function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
   const onlyFavorites = hash === '#favorites'
   const tool = resolveTool(hash)
+  const shortcut = catalogTools.find(item => item.interfaces.includes('sidepanel') && hash === catalogHash(item.id))
   const Tool = tool && components.get(tool.id)
 
   return (
@@ -162,6 +163,12 @@ export default function App() {
       </header>
       {!hash || onlyFavorites ? (
         <main><Catalog onlyFavorites={onlyFavorites} /></main>
+      ) : shortcut ? (
+        <main className="space-y-2 p-6">
+          <h1 className="text-base font-semibold">{shortcut.name}</h1>
+          <p>On the webpage you want to inspect, click the Aiob Tools toolbar icon and choose <strong>Open Side Panel</strong>, then <strong>{shortcut.name}</strong>.</p>
+          <a href="#" className="text-primary underline">Back to tools</a>
+        </main>
       ) : Tool ? (
         <main className="flex flex-1 flex-col">
           <ToolBoundary key={tool.id}>

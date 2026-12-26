@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Link Extractor to the Side Panel with local filtering, duplicate hiding, selection, copying and TXT or CSV export.
 - Added Regex Tester for local JavaScript matching, highlighted results, capture groups and replacement previews.
 - Added Timestamp Converter with Unix units through nanoseconds, ISO 8601, .NET UTC ticks, calendar input and time zone comparison.
 - Fixed URL Parser edits losing the original line endings of multiline query keys and values.
