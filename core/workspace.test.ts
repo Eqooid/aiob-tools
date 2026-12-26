@@ -5,6 +5,16 @@ import { initialWorkspace, swap } from '../tools/developer/base64-converter/base
 import { initialWorkspace as uuidDefaults } from '../tools/developer/uuid-generator/uuid'
 import { edit, initial, parse } from '../tools/network/url-parser/url-parser'
 import { initial as timestampDefaults } from '../tools/developer/timestamp-converter/timestamp'
+import { initial as regexDefaults } from '../tools/developer/regex-tester/regex'
+
+it('preserves the regex draft across tool navigation without worker state', () => {
+  const state: Partial<ToolWorkspaces> = {}
+  const draft = { mode: 'Replace', pattern: '(abc)', flags: 'giu', replacement: '$1!', text: 'abc' } as const
+  const saved = updateWorkspace(state, 'regex-tester', regexDefaults, draft)
+  const away = updateWorkspace(saved, 'url-parser', initial, initial)
+  expect(away['regex-tester']).toEqual(draft)
+  expect(state).toEqual({})
+})
 
 it('preserves timestamp precision, mode, calendar and zones while another tool changes', () => {
   const state: Partial<ToolWorkspaces> = {}

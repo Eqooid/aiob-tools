@@ -6,6 +6,7 @@ import type { DiffWorkspace } from '../tools/developer/text-diff/text'
 import type { UuidWorkspace } from '../tools/developer/uuid-generator/uuid'
 import type { UrlWorkspace } from '../tools/network/url-parser/url-parser'
 import type { TimestampWorkspace } from '../tools/developer/timestamp-converter/timestamp'
+import type { RegexWorkspace } from '../tools/developer/regex-tester/regex'
 
 export type ToolWorkspaces = {
   'json-formatter': { input: string; output: string }
@@ -15,6 +16,7 @@ export type ToolWorkspaces = {
   'text-diff': DiffWorkspace
   'url-parser': UrlWorkspace
   'timestamp-converter': TimestampWorkspace
+  'regex-tester': RegexWorkspace
 }
 
 type Workspaces = Partial<ToolWorkspaces>

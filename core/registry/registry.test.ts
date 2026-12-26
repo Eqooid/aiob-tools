@@ -5,6 +5,15 @@ import type { ToolDefinition } from './types'
 import { resolveTool } from '../dashboard'
 import { searchDashboard } from '../search'
 
+it('discovers Regex Tester as a dashboard-only developer tool', () => {
+  const tool = toolRegistry.getToolById('regex-tester')
+  expect(tool).toMatchObject({ name: 'Regex Tester', category: 'developer', interfaces: ['dashboard'] })
+  expect(toolRegistry.getToolsByCategory('developer')).toContain(tool)
+  expect(resolveTool('#tool/regex-tester')).toBe(tool)
+  for (const term of ['regexp', 'regular expression', 'pattern', 'match', 'capture group',
+    'replace', 'substitution', 'javascript', 'validation']) expect(searchDashboard(term)).toContain(tool)
+})
+
 it('discovers Timestamp Converter as a dashboard-only developer tool', () => {
   const tool = toolRegistry.getToolById('timestamp-converter')
   expect(tool).toMatchObject({ name: 'Timestamp Converter', category: 'developer', interfaces: ['dashboard'] })

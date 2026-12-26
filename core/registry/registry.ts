@@ -3,6 +3,7 @@ import { base64Converter } from '../../tools/developer/base64-converter/definiti
 import { jsonFormatter } from '../../tools/developer/json-formatter/definition'
 import { textDiff } from '../../tools/developer/text-diff/definition'
 import { timestampConverter } from '../../tools/developer/timestamp-converter/definition'
+import { regexTester } from '../../tools/developer/regex-tester/definition'
 import { jwtDecoder } from '../../tools/developer/jwt-decoder/definition'
 import { uuidGenerator } from '../../tools/developer/uuid-generator/definition'
 import { pageInspector } from '../../tools/inspector/page-inspector/definition'
@@ -50,7 +51,8 @@ export function createToolRegistry(definitions: readonly ToolDefinition[]) {
 }
 
 const registeredTools: readonly ToolDefinition[] = [
-  jsonFormatter, jwtDecoder, base64Converter, uuidGenerator, textDiff, timestampConverter, tabManager, pageInspector, urlParser,
+  jsonFormatter, jwtDecoder, base64Converter, uuidGenerator, textDiff, timestampConverter, regexTester,
+  tabManager, pageInspector, urlParser,
 ]
 
 export const toolRegistry = createToolRegistry(registeredTools)

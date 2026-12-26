@@ -12,6 +12,11 @@ const uuid = 'uuid-generator'
 const key = 'local:favoriteToolIds'
 const ids = dashboardTools.map(tool => tool.id)
 
+it('prioritizes Regex Tester in popup favorites', () => {
+  const favorites = favoriteIds(['regex-tester'])
+  expect(orderPopupTools(dashboardTools, favorites, '')[0]?.id).toBe('regex-tester')
+})
+
 it('prioritizes Timestamp Converter in popup favorites', () => {
   const favorite = favoriteIds(['timestamp-converter'])
   expect(orderPopupTools(dashboardTools, favorite, '')[0]?.id).toBe('timestamp-converter')

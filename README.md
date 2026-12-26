@@ -33,6 +33,12 @@ sha256sum -c SHA256SUMS.txt
 
 Copy any drafts you need before reloading. Download and extract the new production ZIP separately, then back up the existing extension folder if needed. Replace its contents with the new build at the same path. In the same browser profile, select **Reload** on the extension management page, reopen the dashboard and check favorites and appearance. Avoid uninstalling during updates because removal can delete local preferences.
 
+## Regex Tester (unreleased)
+
+Open **Developer Tools → Regex Tester** and enter a JavaScript (ECMAScript) pattern without slash delimiters. Toggle `g` (on by default), `i`, `m`, `s`, `u` and `y`. **Match** highlights results and lists zero-length matches by position. Expand a row to inspect captures. Positions are zero-based UTF-16 offsets with an exclusive end. **Replace** previews JavaScript string substitutions such as `$1` and `$<name>` without changing the input. Syntax support follows your browser.
+
+Drafts stay in dashboard memory. After 250 ms of inactivity a local worker runs for up to 2 seconds. Edit the draft to retry after a timeout. Limits in UTF-16 code units are 10,000 each for pattern and replacement, 200,000 for input and 1,000,000 for output. Oversized previews are rejected. Results, highlights and match copying cover up to 1,000 complete matches, with a combined budget of 5,000 numbered and named captures and 500,000 code units for capture names and values. Preview generation continues beyond the displayed matches.
+
 ## Timestamp Converter (unreleased)
 
 Open **Developer Tools → Timestamp Converter** or search for **epoch** in the popup or dashboard. **Timestamp / ISO** accepts signed Unix seconds with up to nine fractional digits, integer Unix milliseconds, microseconds or nanoseconds, **.NET UTC Ticks** and ISO 8601. Ticks count 100 ns intervals since 0001-01-01 UTC. The converter assumes UTC and cannot infer DateTimeKind.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Regex Tester for local JavaScript matching, highlighted results, capture groups and replacement previews.
 - Added Timestamp Converter with Unix units through nanoseconds, ISO 8601, .NET UTC ticks, calendar input and time zone comparison.
 - Fixed URL Parser edits losing the original line endings of multiline query keys and values.
 - Added URL Parser & Query Editor for inspecting URLs, editing ordered query parameters with repeated keys and converting URI text locally.
