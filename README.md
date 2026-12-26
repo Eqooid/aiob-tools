@@ -39,6 +39,8 @@ Open **Network Tools → URL Parser & Query Editor** or search for **URL** in th
 
 Edit keys and values in order, including individual occurrences of a repeated key. Query fields decode once, with `+` interpreted as a space and `%2B` as a literal plus. Invalid percent escapes or UTF-8 leave the affected field in its raw form with a warning. Editing it treats the replacement as decoded text. A new blank row contributes nothing until you enter a key or value.
 
+Multiline query keys and values keep their own consistent line endings when edited. New fields and edits to fields with mixed line endings use LF. Reverting the text restores the original encoding exactly.
+
 **Generated URL** keeps the original spelling, surrounding whitespace, bare flags, repeated separators and fragment where untouched. Only edited fields use form encoding. Removing the last parameter removes the query delimiter. **Reset changes** restores the original query exactly. Editing signed URLs may invalidate their signatures.
 
 In **Encode / Decode**, use **Component** for a single value or **Full URI** to preserve URI separators. Both modes follow JavaScript URI rules and leave literal plus signs unchanged when decoding. **Swap** exchanges input and output without running another conversion.

@@ -151,6 +151,82 @@ it.each([0, 10, 100, 500])('preserves %i repeated parameters without truncating'
   if (count) expect(generate(source, edit(source.rows, count - 1, 'value', 'last')).output).toMatch(/tag=last$/)
 })
 
+it('preserves CRLF when a textarea supplies LF after typing on the second line', () => {
+  const source = read(base + '/?q=a%0D%0Ab')
+  expect(source.rows[0]?.value).toBe('a\r\nb')
+  const rows = edit(source.rows, 0, 'value', 'a\nbc')
+  expect(generate(source, rows).output).toBe(base + '/?q=a%0D%0Abc')
+})
+
+it.each([
+  ['a%0Ab', 'a\nbc', 'a%0Abc'],
+  ['a%0Db', 'a\nbc', 'a%0Dbc'],
+  ['a%0D%0Ab%0Ac', 'a\nb\ncd', 'a%0Ab%0Acd'],
+  ['a%0D%0Ab%0Dc', 'a\nb\ncd', 'a%0Ab%0Acd'],
+  ['a%0Db%0Ac', 'a\nb\ncd', 'a%0Ab%0Acd'],
+  ['abc', 'a\nbc', 'a%0Abc'],
+  ['', 'a\rb\r\nc', 'a%0Ab%0Ac'],
+  ['a%0D%0Ab%0D%0Ac', 'a\nx\nb\nc', 'a%0D%0Ax%0D%0Ab%0D%0Ac'],
+  ['a%0D%0Ab', 'ab', 'ab'],
+  ['a%0D%0Ab', '', ''],
+  ['a%0D%0Ab', 'a\n\nb', 'a%0D%0A%0D%0Ab'],
+  ['%0Da%0D', '\r\nb\n\n', '%0Db%0D%0D'],
+  ['%0Aa%0A', '\rb\r\n', '%0Ab%0A'],
+  ['%0D%0Aa%0D%0A', '\r\nb\rc\n', '%0D%0Ab%0D%0Ac%0D%0A'],
+  ['a%0D%0Ab', '%0D%0A\n +&=#?é', '%250D%250A%0D%0A+%2B%26%3D%23%3F%C3%A9'],
+  ['a%0Db', 'https://test.example/?x=%2F\nok', 'https%3A%2F%2Ftest.example%2F%3Fx%3D%252F%0Dok'],
+])('serializes multiline textarea edits without accumulating carriage returns %#', (raw, text, expected) => {
+  const source = read(base + '/?q=' + raw)
+  const rows = edit(source.rows, 0, 'value', text)
+  expect(generate(source, rows).output).toBe(base + '/?q=' + expected)
+  expect(generate(source, edit(rows, 0, 'value', rows[0]!.value)).output).toBe(base + '/?q=' + expected)
+})
+
+it.each(['a%0d%0ab', 'a%0D%0ab%0Ac', 'a%0db%0D%0Ac', 'a%0db%0ac'])(
+  'restores the original decoded and raw field after a logical reversal %#', raw => {
+    const source = read(base + ':443/%2f?q=' + raw + '&flag&&x=&x=a+b%20%2B%23%C3%A9#%3f')
+    const value = source.rows[0]!.value
+    const logical = value.replace(/\r\n?/g, '\n')
+    const changed = edit(source.rows, 0, 'value', logical + 'c')
+    expect(generate(source, changed).output).not.toBe(source.input)
+    const restored = edit(changed, 0, 'value', logical)
+    expect(restored[0]?.value).toBe(value)
+    expect(generate(source, restored).output).toBe(source.input)
+    expect(generate(source, edit(restored, 3, 'value', '2')).output).toBe(source.input.replace('x=&', 'x=2&'))
+    expect(generate(source, source.rows).output).toBe(source.input)
+  })
+
+it('tracks conventions independently across keys, values and duplicate occurrences', () => {
+  const source = read(base + '/?a%0d%0ab=x%0ay&tag=c%0Dd&tag=e%0D%0Af')
+  let rows = edit(source.rows, 0, 'key', 'a\nbc')
+  expect(generate(source, rows).output).toBe(base + '/?a%0D%0Abc=x%0ay&tag=c%0Dd&tag=e%0D%0Af')
+  rows = edit(rows, 0, 'value', 'x\nyz')
+  rows = edit(rows, 1, 'value', 'c\nd!')
+  expect(generate(source, rows).output).toBe(base + '/?a%0D%0Abc=x%0Ayz&tag=c%0Dd%21&tag=e%0D%0Af')
+  rows = edit(remove(rows, 0), 2, 'value', 'ef')
+  expect(generate(source, rows).output).toBe(base + '/?tag=c%0Dd%21&tag=ef')
+  rows = edit(rows, 2, 'value', 'e\nfx')
+  expect(rows[1]?.value).toBe('e\r\nfx')
+  expect(generate(source, rows).output).toBe(base + '/?tag=c%0Dd%21&tag=e%0D%0Afx')
+})
+
+it('keeps an untouched key raw and uses LF for new keys and values', () => {
+  const source = read(base + '/?a%0db=x%0D%0Ay')
+  let rows = add(edit(source.rows, 0, 'value', 'x\nz'))
+  rows = edit(edit(rows, 1, 'key', 'b\rc'), 1, 'value', 'd\r\ne')
+  expect(generate(source, rows).output).toBe(base + '/?a%0db=x%0D%0Az&b%0Ac=d%0Ae')
+})
+
+it.each(['%ZZ', '%E0%A4%A', '%FF'])('never infers line endings from malformed fields %#', raw => {
+  const source = read(base + '/?broken=%0D%0A' + raw + '&q=a%0D%0Ab')
+  const rows = edit(source.rows, 1, 'value', 'a\nbc')
+  expect(generate(source, rows).output).toBe(source.input + 'c')
+  expect(generate(source, edit(rows, 0, 'value', 'fixed\nnow')).output).toBe(base + '/?broken=fixed%0Anow&q=a%0D%0Abc')
+  expect(generate(source, edit(rows, 1, 'value', 'SECRET\n\ud800'))).toEqual({
+    error: 'A query parameter contains invalid Unicode characters.',
+  })
+})
+
 it('preserves a long nested redirect', () => {
   const nested = base + '/path'.repeat(8000) + '?q=%23'
   const source = read(base + '?redirect=' + encodeURIComponent(nested) + '&a=1')

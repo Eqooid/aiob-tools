@@ -81,8 +81,27 @@ export function add(rows: Parameter[]): Parameter[] {
   return [...rows, { id: (rows.at(-1)?.id ?? -1) + 1, key: '', value: '' }]
 }
 
+export function textareaText(text: string) {
+  return text.replace(/\r\n?/g, '\n')
+}
+
+// Keep the decoded draft suitable for both form encoding and Copy value.
+function editedText(text: string, original?: Field) {
+  const logical = textareaText(text)
+  if (!original || original.malformed || !original.text.includes('\r')) return logical
+  // Reverting a mixed field must recover its exact sequence of line breaks.
+  if (logical === textareaText(original.text)) return original.text
+
+  let convention: string | undefined
+  for (const [newline] of original.text.matchAll(/\r\n|[\r\n]/g)) {
+    if (convention && convention !== newline) return logical
+    convention = newline
+  }
+  return logical.replaceAll('\n', convention ?? '\n')
+}
+
 export function edit(rows: Parameter[], id: number, field: 'key' | 'value', text: string) {
-  return rows.map(row => row.id === id ? { ...row, [field]: text } : row)
+  return rows.map(row => row.id === id ? { ...row, [field]: editedText(text, row.original?.[field]) } : row)
 }
 
 export function remove(rows: Parameter[], id: number) {
@@ -101,7 +120,9 @@ function serialize({ key, value, original }: Parameter) {
 }
 
 export function generate(source: Source, rows: Parameter[]) {
-  if (rows === source.rows) return { output: source.input }
+  if (rows === source.rows || (rows.length === source.rows.length && rows.every((row, index) =>
+    row.original && row.id === source.rows[index]?.id && row.key === row.original.key.text && row.value === row.original.value.text
+  ))) return { output: source.input }
   const parts: string[] = []
   let cursor = 0
   let count = 0

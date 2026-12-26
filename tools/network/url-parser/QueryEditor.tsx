@@ -1,7 +1,7 @@
 import { Copy, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { memo, useLayoutEffect, useRef, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
-import { add, edit, remove, type Parameter } from './url-parser'
+import { add, edit, remove, textareaText, type Parameter } from './url-parser'
 
 type Props = {
   rows: Parameter[]
@@ -37,7 +37,7 @@ const ParameterRow = memo(function ParameterRow({ row, index, actions }: {
             aria-describedby={broken.includes(field) ? warning : undefined}
             className="field-sizing-content max-h-32 min-h-8 w-full min-w-0 resize-none rounded-md border border-control-border bg-surface px-2 py-1.5 font-mono leading-4.5 focus-visible:outline-2 focus-visible:outline-primary"
             spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off"
-            value={row[field]} onChange={e => actions.current.change(row.id, field, e.target.value)} />
+            value={textareaText(row[field])} onChange={e => actions.current.change(row.id, field, e.target.value)} />
         ))}
         <button className={icon} aria-label={'Copy value for parameter ' + number} onClick={() => actions.current.copy(row.value)}>
           <Copy size={15} aria-hidden="true" />
