@@ -64,18 +64,54 @@ it('ignores legacy timestamps, missing fields and malformed objects', () => {
   }
 })
 
-it('calls open and queues a metadata-only write before yielding to popup closure', async () => {
+it('preserves an existing workspace when opening fails', async () => {
+  const watcher = watchPanel(render)
+  await settle()
+  emit(newer)
+  const pending = Promise.withResolvers<void>()
+  open.mockReturnValueOnce(pending.promise)
+  const result = openPanel(101, original.toolId)
+  await settle()
+  session.set.mock.calls.forEach((_, index) => emit(written(index)))
+  pending.reject(Error())
+  expect(await result).toBe('Could not open Side Panel.')
+  expect(render.mock.calls).toEqual([[newer.toolId]])
+  expect(session.set).not.toHaveBeenCalled()
+  watcher.stop()
+})
+
+it('preserves manual selection against a delayed same-timestamp intent', async () => {
+  const watcher = watchPanel(render)
+  await settle()
+  watcher.manual()
+  vi.setSystemTime(now + 1)
+  emit(original)
+  emit(newer)
+  expect(render).not.toHaveBeenCalled()
+  emit({ ...original, createdAt: now + 1, requestId: crypto.randomUUID() })
+  expect(render).toHaveBeenCalledExactlyOnceWith(original.toolId)
+  watcher.stop()
+})
+
+it('opens synchronously and commits metadata only after success for a new panel', async () => {
   const pending = Promise.withResolvers<void>()
   open.mockReturnValue(pending.promise)
   const result = openPanel(101, newer.toolId)
   expect(open).toHaveBeenCalledExactlyOnceWith({ windowId: 101 })
+  expect(session.set).not.toHaveBeenCalled()
+  pending.resolve()
+  expect(await result).toBeUndefined()
   expect(session.set).toHaveBeenCalledOnce()
   expect(open.mock.invocationCallOrder[0]!).toBeLessThan(session.set.mock.invocationCallOrder[0]!)
   const [name, data] = Object.entries(session.set.mock.calls[0]![0])[0]!
   expect(validIntent(data, 101, now)).toBe(true)
   expect(name).toBe(key(data as typeof newer))
-  pending.resolve()
-  expect(await result).toBeUndefined()
+  session.get.mockResolvedValueOnce({ [name]: data })
+  const watcher = watchPanel(render)
+  await settle()
+  emit(data as typeof newer)
+  expect(render).toHaveBeenCalledExactlyOnceWith(newer.toolId)
+  watcher.stop()
 })
 
 it('opens generically without sending a selection and blocks unavailable targets', async () => {
@@ -86,17 +122,83 @@ it('opens generically without sending a selection and blocks unavailable targets
   expect(session.set).not.toHaveBeenCalled()
 })
 
-it('removes only the failed request even if its write finishes late', async () => {
+it('leaves a newer pending write intact when opening fails and allows retry', async () => {
+  const watcher = watchPanel(render)
+  await settle()
+  const pending = Promise.withResolvers<void>()
   const write = Promise.withResolvers<void>()
   session.set.mockReturnValueOnce(write.promise)
-  open.mockRejectedValueOnce(Error())
+  open.mockReturnValueOnce(pending.promise)
   const failed = openPanel(101, original.toolId)
-  await openPanel(101, newer.toolId)
-  const keys = session.set.mock.calls.map(call => Object.keys(call[0])[0])
-  expect(keys[0]).not.toBe(keys[1])
-  write.resolve()
+  const success = openPanel(101, newer.toolId)
+  await settle()
+  expect(session.set).toHaveBeenCalledOnce()
+  pending.reject(Error())
   expect(await failed).toBe('Could not open Side Panel.')
-  expect(session.remove).toHaveBeenCalledExactlyOnceWith(keys[0])
+  expect(session.remove).not.toHaveBeenCalled()
+  expect(render).not.toHaveBeenCalled()
+  write.resolve()
+  await success
+  emit(written(0))
+  await openPanel(101, original.toolId)
+  emit(written(1))
+  expect(render.mock.calls).toEqual([[newer.toolId], [original.toolId]])
+  watcher.stop()
+})
+
+function written(index: number) {
+  return Object.values(session.set.mock.calls[index]![0])[0] as typeof original
+}
+
+it('orders successful requests by creation even when the older opening finishes last', async () => {
+  const watcher = watchPanel(render)
+  await settle()
+  const a = Promise.withResolvers<void>()
+  const b = Promise.withResolvers<void>()
+  open.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise)
+  const first = openPanel(101, original.toolId)
+  vi.setSystemTime(now + 1)
+  const second = openPanel(101, newer.toolId)
+  b.resolve()
+  await second
+  emit(written(0))
+  vi.setSystemTime(now + 2)
+  a.resolve()
+  await first
+  emit(written(1))
+  expect(written(0).createdAt).toBe(now + 1)
+  expect(written(1).createdAt).toBe(now)
+  expect(render).toHaveBeenCalledExactlyOnceWith(newer.toolId)
+  watcher.stop()
+})
+
+it.each(['opening', 'delivery'])('honors manual selection during pending %s', async phase => {
+  const watcher = watchPanel(render)
+  await settle()
+  const pending = Promise.withResolvers<void>()
+  const operation = phase === 'opening' ? open : session.set
+  operation.mockReturnValueOnce(pending.promise)
+  const result = openPanel(101, newer.toolId)
+  await settle()
+  expect(operation).toHaveBeenCalledOnce()
+  vi.setSystemTime(now + 1)
+  watcher.manual()
+  vi.setSystemTime(now + 2)
+  pending.resolve()
+  await result
+  emit(written(0))
+  expect(render).not.toHaveBeenCalled()
+  watcher.stop()
+})
+
+it('does not publish an expired request after a slow open', async () => {
+  const pending = Promise.withResolvers<void>()
+  open.mockReturnValueOnce(pending.promise)
+  const result = openPanel(101, newer.toolId)
+  vi.setSystemTime(now + intentLifetime)
+  pending.resolve()
+  expect(await result).toContain('Choose the tool')
+  expect(session.set).not.toHaveBeenCalled()
 })
 
 it('retains manual selection when storage writes fail', async () => {
@@ -204,6 +306,29 @@ it('isolates simultaneous windows and detaches only the stopped listener', async
   expect(listeners.size).toBe(0)
 })
 
+it('keeps manual selection and opening failure local to one window', async () => {
+  const second = vi.fn()
+  getCurrent.mockResolvedValueOnce({ id: 101 }).mockResolvedValueOnce({ id: 202 })
+  const a = watchPanel(render)
+  const b = watchPanel(second)
+  await settle()
+  a.manual()
+  open.mockRejectedValueOnce(Error())
+  expect(await openPanel(101, original.toolId)).toBe('Could not open Side Panel.')
+  await openPanel(202, newer.toolId)
+  emit(written(0))
+  expect(second).toHaveBeenCalledExactlyOnceWith(newer.toolId)
+  expect(session.remove).toHaveBeenCalledExactlyOnceWith(key(written(0)))
+  expect(render).not.toHaveBeenCalled()
+  vi.setSystemTime(now + 1)
+  await openPanel(101, original.toolId)
+  emit(written(1))
+  expect(render).toHaveBeenCalledExactlyOnceWith(original.toolId)
+  expect(second).toHaveBeenCalledOnce()
+  a.stop()
+  b.stop()
+})
+
 it('survives Strict Mode cleanup before window lookup and during storage reads', async () => {
   watchPanel(render).stop()
   const read = Promise.withResolvers<unknown>()
@@ -211,7 +336,9 @@ it('survives Strict Mode cleanup before window lookup and during storage reads',
   const watcher = watchPanel(render)
   await settle()
   expect(listeners.size).toBe(1)
+  const [late] = listeners
   watcher.stop()
+  late!({ [key(newer)]: { newValue: newer } })
   read.resolve({ [key(original)]: original })
   await settle()
   expect(render).not.toHaveBeenCalled()

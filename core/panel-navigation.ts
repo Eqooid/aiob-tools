@@ -24,39 +24,31 @@ async function discard(key: string) {
   }
 }
 
-async function send(windowId: number, toolId: string) {
-  try {
-    const intent: Intent = { toolId, windowId, createdAt: Date.now(), requestId: crypto.randomUUID() }
-    // Each write owns its key. Removing it cannot race a newer write to the same window.
-    const key = prefix(windowId) + intent.requestId
-    await browser.storage.session.set({ [key]: intent })
-    return key
-  } catch {
-    return undefined
-  }
-}
-
 export async function openPanel(windowId: number | null | undefined, toolId?: string) {
   if (!validWindow(windowId) || !browser.sidePanel?.open) return 'Side Panel is unavailable in this window.'
   if (toolId !== undefined && !panelTool(toolId)) return 'Side Panel tool unavailable.'
-  let delivery: Promise<string | undefined> | undefined
+  const createdAt = Date.now()
   try {
-    // Start both calls during activation, before the popup can disappear.
-    const opening = browser.sidePanel.open({ windowId })
-    if (toolId) delivery = send(windowId, toolId)
-    await opening
+    // Invoke open during the gesture. A running panel can act on a write immediately.
+    await browser.sidePanel.open({ windowId })
   } catch {
-    const key = await delivery
-    if (key) await discard(key)
     return 'Could not open Side Panel.'
   }
-  if (delivery && !await delivery) return 'Choose the tool in the Side Panel.'
+  if (!toolId) return
+  try {
+    const intent: Intent = { toolId, windowId, createdAt, requestId: crypto.randomUUID() }
+    if (!validIntent(intent, windowId, Date.now())) return 'Choose the tool in the Side Panel.'
+    await browser.storage.session.set({ [prefix(windowId) + intent.requestId]: intent })
+  } catch {
+    return 'Choose the tool in the Side Panel.'
+  }
 }
 
 export function watchPanel(navigate: (id: string) => void) {
   let stopped = false
   let unsubscribe: (() => void) | undefined
   let latest = -1
+  let lastManual = -1
   const seen = new Set<string>()
 
   async function start() {
@@ -74,13 +66,13 @@ export function watchPanel(navigate: (id: string) => void) {
       let next: Intent | undefined
       for (const [key, value] of entries) {
         if (!key.startsWith(namespace)) continue
-        // A newer notification, including removal after a failed open, supersedes this key's snapshot.
+        // A notification, including removal, supersedes this key's snapshot.
         if (initial && changedDuringRead?.has(key)) continue
         if (!initial) changedDuringRead?.add(key)
         if (value === undefined) continue
         void discard(key)
         if (!validIntent(value, windowId, now) || key !== namespace + value.requestId ||
-          value.createdAt < latest || (initial && value.createdAt <= previous)) continue
+          value.createdAt <= lastManual || value.createdAt < latest || (initial && value.createdAt <= previous)) continue
         if (value.createdAt > latest) seen.clear()
         if (seen.has(value.requestId)) continue
         seen.add(value.requestId)
@@ -104,7 +96,8 @@ export function watchPanel(navigate: (id: string) => void) {
 
   void start().catch(() => {}) // Manual selection stays available if the browser denies access.
   return {
-    manual() { latest = Date.now() },
+    // Manual selection wins ties. Distinct popup requests can still share a timestamp.
+    manual() { lastManual = Date.now() },
     stop() {
       stopped = true
       unsubscribe?.()

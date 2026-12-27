@@ -105,7 +105,9 @@ On a regular web page, click the Aiob Tools toolbar icon and choose **Open Side 
 
 Searching, dismissing the selector, changing the theme and selecting the current tool preserve the workspace. Switching tools releases the previous workspace and its page data. Your selection lasts for the panel instance. Switching tabs updates page access and clears stale results without changing tools. Inspection and extraction always require a separate click.
 
-The popup's generic **Open Side Panel** keeps an existing panel's selection. A tool shortcut sends a window-specific request through extension session storage containing only tool ID, window ID, timestamp and request ID. Requests expire after 10 seconds and are removed when processed. If delivery fails or the browser recreates the panel, choose the tool manually. Opening a tool does not grant additional permissions.
+The popup's generic **Open Side Panel** keeps an existing panel's selection. A tool shortcut sends a request only after the browser confirms opening, so a failed open leaves the workspace intact. Extension session storage holds only the tool ID, window ID, click timestamp and request ID. Requests expire 10 seconds after the click and are removed when processed.
+
+Manual selection takes priority over earlier requests and ties in the same millisecond. Distinct popup requests can share a timestamp, so their exact click order within that millisecond is unknown. If the popup closes before it can send the request, delivery fails or the browser recreates the panel, choose the tool manually. Opening a tool does not grant additional permissions.
 
 **Page Inspector** follows the active tab in that window. Before inspection, Overview shows browser-provided information including title, hostname, HTTP or HTTPS URL, protocol and loading status. **Copy URL** includes query parameters and fragments.
 
