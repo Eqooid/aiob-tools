@@ -1,39 +1,38 @@
 import { ArrowUpRight } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { browser } from 'wxt/browser'
-import LinkExtractor from '@/tools/content/link-extractor/LinkExtractor'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { defaultPanelTool, panelTool, panelTools } from '@/core/sidepanel'
+import { watchPanel } from '@/core/panel-navigation'
 import { Brand } from '@/components/Brand'
 import { ThemeSelector } from '@/components/shared/ThemeSelector'
+import { ToolBoundary } from '@/components/shared/ToolBoundary'
 import { Button } from '@/components/ui/button'
-import PageInspector from '@/tools/inspector/page-inspector/PageInspector'
+import { ToolSelector } from './ToolSelector'
 import { openDashboard } from '../popup/navigation'
+
+const components = new Map(panelTools.map(tool => [tool.id, lazy(tool.loadComponent)]))
 
 export default function App() {
   const [dashboardError, setDashboardError] = useState(false)
-  const [tool, setTool] = useState('Page Inspector')
+  const [active, setActive] = useState(() => defaultPanelTool())
+  const [open, setOpen] = useState(false)
+  const watcher = useRef<ReturnType<typeof watchPanel>>(undefined)
+  const Tool = active && components.get(active.id)
 
   useEffect(() => {
-    let stopped = false
-    let key = ''
-    function receive(value: unknown) {
-      if (stopped || typeof value !== 'number') return
-      if (Date.now() - value < 5000) setTool('Link Extractor')
-      void browser.storage.session.remove(key).catch(() => {})
-    }
-    function changed(changes: Record<string, { newValue?: unknown }>) {
-      receive(changes[key]?.newValue)
-    }
-    void browser.windows.getCurrent().then(async win => {
-      if (stopped || win.id == null) return
-      key = 'openLinks:' + win.id
-      browser.storage.session.onChanged.addListener(changed)
-      receive((await browser.storage.session.get(key))[key])
-    }).catch(() => {}) // The panel switcher also works without popup routing.
-    return () => {
-      stopped = true
-      browser.storage.session?.onChanged.removeListener(changed)
-    }
+    const navigation = watchPanel(id => {
+      setOpen(false)
+      setActive(panelTool(id))
+    })
+    watcher.current = navigation
+    return navigation.stop
   }, [])
+
+  function select(id: string) {
+    const tool = panelTool(id)
+    if (!tool) return
+    watcher.current?.manual()
+    setActive(tool)
+  }
 
   async function launchDashboard() {
     setDashboardError(false)
@@ -50,16 +49,15 @@ export default function App() {
         <Brand />
         <ThemeSelector />
       </header>
-      <nav aria-label="Side Panel tools" className="flex gap-4 border-b bg-surface px-4 text-[13px]">
-        {['Page Inspector', 'Link Extractor'].map(name => (
-          <button key={name} aria-pressed={tool === name} onClick={() => setTool(name)}
-            className="border-b-2 border-transparent py-2 font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:text-primary">
-            {name}
-          </button>
-        ))}
-      </nav>
+      {active && <ToolSelector active={active} open={open} setOpen={setOpen} onSelect={select} />}
       <main className="flex-1 px-4 py-3">
-        {tool === 'Link Extractor' ? <LinkExtractor /> : <PageInspector />}
+        {Tool ? (
+          <ToolBoundary key={active.id}>
+            <Suspense fallback={<p role="status">Loading tool…</p>}>
+              <Tool />
+            </Suspense>
+          </ToolBoundary>
+        ) : <p role="status">No Side Panel tools are available.</p>}
       </main>
       <footer className="border-t bg-surface px-4 py-3">
         {dashboardError && <p role="alert" className="mb-2 text-xs text-error">Could not open the dashboard.</p>}

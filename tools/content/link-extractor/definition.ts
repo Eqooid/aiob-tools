@@ -10,5 +10,6 @@ export const linkExtractor = {
   keywords: ['link', 'links', 'hyperlink', 'href', 'url', 'extract', 'extractor', 'internal', 'external',
     'anchor', 'download', 'website', 'content'],
   interfaces: ['sidepanel'],
+  panelShortcut: true,
   loadComponent: () => import('./LinkExtractor'),
 } satisfies ToolDefinition

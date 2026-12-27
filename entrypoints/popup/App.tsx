@@ -1,6 +1,8 @@
 import { ArrowUpRight, PanelRightOpen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { browser } from 'wxt/browser'
+import { openPanel } from '@/core/panel-navigation'
+import { panelTool } from '@/core/sidepanel'
 import type { ToolQuickAction } from '@/core/registry/types'
 import { ThemeSelector } from '@/components/shared/ThemeSelector'
 import { Brand } from '@/components/Brand'
@@ -20,25 +22,18 @@ export default function App() {
   // Resolve the window ahead of time so open() runs directly in the click gesture.
   useEffect(() => {
     let disposed = false
-    browser.windows.getCurrent().then(
+    Promise.resolve().then(() => browser.windows.getCurrent()).then(
       win => { if (!disposed) setWindowId(win.id ?? null) },
       () => { if (!disposed) setWindowId(null) },
     )
     return () => { disposed = true }
   }, [])
 
-  async function openPanel() {
+  async function launchPanel(id?: string) {
     const current = ++revision.current
     setFeedback(undefined)
-    if (windowId == null || !browser.sidePanel?.open) {
-      setFeedback({ error: true, message: 'Side Panel is unavailable in this window.' })
-      return
-    }
-    try {
-      await browser.sidePanel.open({ windowId })
-    } catch {
-      if (current === revision.current) setFeedback({ error: true, message: 'Could not open Side Panel.' })
-    }
+    const message = await openPanel(windowId, id)
+    if (message && current === revision.current) setFeedback({ error: true, message })
   }
 
   async function run(action: ToolQuickAction) {
@@ -53,13 +48,8 @@ export default function App() {
   }
 
   async function handleOpen(id?: string) {
-    if (id === 'link-extractor') {
-      // The popup may close before the panel mounts. Pass only a short-lived navigation intent.
-      if (windowId != null) {
-        void browser.storage.session.set({ ['openLinks:' + windowId]: Date.now() }).catch(() => {})
-      }
-      return openPanel()
-    }
+    const tool = id ? panelTool(id) : undefined
+    if (tool && !tool.interfaces.includes('dashboard')) return launchPanel(tool.id)
     const current = ++revision.current
     setFeedback(undefined)
     try {
@@ -96,7 +86,7 @@ export default function App() {
           Open Dashboard
           <ArrowUpRight aria-hidden="true" size={16} />
         </Button>
-        <Button variant="secondary" disabled={windowId === undefined} onClick={openPanel}>
+        <Button variant="secondary" disabled={windowId === undefined} onClick={() => launchPanel()}>
           Open Side Panel
           <PanelRightOpen aria-hidden="true" size={16} />
         </Button>

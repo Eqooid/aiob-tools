@@ -41,7 +41,7 @@ The tool reads main-document HTML `a[href]` and `area[href]` in order, excluding
 
 Search text, URLs, original hrefs or hostnames and combine a category or download filter with a hostname. **Hide duplicate URLs** keeps the first matching occurrence of each exact resolved URL after filtering, preserving query order and fragments. **Select all** includes filtered rows beyond the current batch. Hidden selections are removed. Choose **All** (including duplicates), **Filtered** or **Selected** for copying and export in document order. TXT and clipboard use one URL per line. UTF-8 CSV includes metadata and prefixes potential spreadsheet formulas with an apostrophe. URLs may include sensitive parameters. Review them before sharing.
 
-Limits are 10,000 candidate links, 5,000 returned occurrences, 100,000 node visits including label traversal, 128 label nodes per link and 2 MiB of serialized extraction data. Lists load 100 rows at a time. URLs over 8,192 UTF-16 units are skipped. Labels and other metadata are capped at 500 units, with incomplete fields flagged per row in details and CSV. Partial counts describe the captured subset. Results remain in memory. Popup routing uses only a short-lived window-specific timestamp in extension session storage.
+Limits are 10,000 candidate links, 5,000 returned occurrences, 100,000 node visits including label traversal, 128 label nodes per link and 2 MiB of serialized extraction data. Lists load 100 rows at a time. URLs over 8,192 UTF-16 units are skipped. Labels and other metadata are capped at 500 units, with incomplete fields flagged per row in details and CSV. Partial counts describe the captured subset. Results remain in memory.
 
 ## Regex Tester (unreleased)
 
@@ -101,7 +101,13 @@ To smoke test in Chrome and Edge, use a clean profile with a production build an
 
 Use a development or local production build for this feature. The published v0.1.0 ZIP contains the popup and dashboard only.
 
-On a regular web page, click the Aiob Tools toolbar icon and choose **Open Side Panel**. **Page Inspector** follows the active tab in that window. Before inspection, Overview shows browser-provided information including title, hostname, HTTP or HTTPS URL, protocol and loading status. **Copy URL** includes query parameters and fragments.
+On a regular web page, click the Aiob Tools toolbar icon and choose **Open Side Panel**. A fresh panel defaults to **Page Inspector**, falling back to the first registered panel tool. Open the selector with a click, Enter or Space and search by name, keyword or category. Use ↑ and ↓ to move and Enter to select. Escape dismisses the list. Tab moves on to the workspace.
+
+Searching, dismissing the selector, changing the theme and selecting the current tool preserve the workspace. Switching tools releases the previous workspace and its page data. Your selection lasts for the panel instance. Switching tabs updates page access and clears stale results without changing tools. Inspection and extraction always require a separate click.
+
+The popup's generic **Open Side Panel** keeps an existing panel's selection. A tool shortcut sends a window-specific request through extension session storage containing only tool ID, window ID, timestamp and request ID. Requests expire after 10 seconds and are removed when processed. If delivery fails or the browser recreates the panel, choose the tool manually. Opening a tool does not grant additional permissions.
+
+**Page Inspector** follows the active tab in that window. Before inspection, Overview shows browser-provided information including title, hostname, HTTP or HTTPS URL, protocol and loading status. **Copy URL** includes query parameters and fragments.
 
 The `sidePanel` permission opens the browser's panel. Invoking the toolbar action can grant temporary `activeTab` access for that tab and origin. The grant can survive same-origin navigation but ends on a different origin or tab closure. Switching tabs does not grant access. Click the toolbar icon again on the desired tab, dismiss the popup and select **Refresh page information** in the panel. Refresh only reads metadata. It neither reloads the site nor grants permission.
 
@@ -321,6 +327,8 @@ Create a module under `tools/<category>/<tool-id>/`. Keep processing in a separa
 Follow [JSON Formatter's definition](tools/developer/json-formatter/definition.ts). Export metadata with `satisfies ToolDefinition` and a literal loader such as `loadComponent: () => import('./JsonFormatter')`. The component module must export its React component as default. Import the definition into `registry.ts` and add it to `registeredTools`. Duplicate IDs fail at registry creation.
 
 Registered tools with the `dashboard` interface automatically appear in both search interfaces. The dashboard uses React lazy loading and Suspense. Hash values select registered dashboard IDs and never supply import paths.
+
+For a Side Panel tool, include `sidepanel` in `interfaces` and register its definition with a literal component loader as above. The selector groups tools by category in registration order. A panel-only tool may opt into popup shortcuts, dashboard guidance and favorites with `panelShortcut: true`. Tools supporting both dashboard and panel open from the catalog in the dashboard. Clean up listeners and pending work on unmount.
 
 Declare `interfaces: ['dashboard']` for a dashboard utility and include common synonyms in `keywords`. Verify discovery and order in `core/registry/registry.test.ts` and run the checks above. Reuse the shared Button, semantic colors, labels and keyboard focus styles. Review browser API requirements before adding permissions and inspect the generated manifest. Keep tool input out of preferences and logs.
 

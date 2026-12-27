@@ -163,8 +163,9 @@ export default function PageInspector() {
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h1 className="text-base font-semibold">Page Inspector</h1>
-        <Button ref={refresh} variant="secondary" className="size-8 px-0" aria-label="Refresh page information"
+        <h1 className="sr-only">Page Inspector</h1>
+        <span className="min-w-0 truncate text-[13px] font-semibold">{page.kind === 'ready' ? page.hostname : 'Active page'}</span>
+        <Button ref={refresh} variant="secondary" className="size-8 shrink-0 px-0" aria-label="Refresh page information"
           title="Refresh page information" onClick={() => observer.current?.refresh(true)}>
           <RefreshCw size={16} aria-hidden="true" />
         </Button>

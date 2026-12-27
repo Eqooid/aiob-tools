@@ -27,6 +27,8 @@ export interface ToolDefinition {
   readonly icon: LucideIcon
   readonly keywords: readonly string[]
   readonly interfaces: readonly ToolInterface[]
+  /** Include a panel-only tool in popup search, dashboard discovery and favorites. */
+  readonly panelShortcut?: boolean
   readonly loadComponent: () => Promise<{ default: ComponentType }>
   readonly quickAction?: ToolQuickAction
 }

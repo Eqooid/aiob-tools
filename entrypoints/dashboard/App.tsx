@@ -1,8 +1,8 @@
 import { ChevronRight, Star } from 'lucide-react'
-import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ThemeSelector } from '@/components/shared/ThemeSelector'
 import { Brand } from '@/components/Brand'
-import { Button } from '@/components/ui/button'
+import { ToolBoundary } from '@/components/shared/ToolBoundary'
 import { catalogHash, catalogTools, dashboardTools, resolveTool } from '@/core/dashboard'
 import { CommandPalette } from './CommandPalette'
 import { FavoriteButton, FavoriteError } from '@/components/shared/FavoriteButton'
@@ -14,24 +14,6 @@ const components = new Map(dashboardTools.map(tool => [tool.id, lazy(tool.loadCo
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
   return () => window.removeEventListener('hashchange', onChange)
-}
-
-class ToolBoundary extends Component<{ children: ReactNode }> {
-  override state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  override render() {
-    if (!this.state.failed) return this.props.children
-    return (
-      <div className="space-y-3 p-6">
-        <p role="alert">Couldn’t load this tool.</p>
-        <Button onClick={() => location.reload()}>Reload page</Button>
-      </div>
-    )
-  }
 }
 
 function Catalog({ onlyFavorites }: { onlyFavorites: boolean }) {
@@ -126,7 +108,7 @@ export default function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
   const onlyFavorites = hash === '#favorites'
   const tool = resolveTool(hash)
-  const shortcut = catalogTools.find(item => item.interfaces.includes('sidepanel') && hash === catalogHash(item.id))
+  const shortcut = catalogTools.find(item => !item.interfaces.includes('dashboard') && hash === catalogHash(item.id))
   const Tool = tool && components.get(tool.id)
 
   return (

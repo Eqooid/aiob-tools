@@ -4,10 +4,10 @@ export const dashboardTools = toolRegistry.getToolsByInterface('dashboard')
 
 // Panel shortcuts are discoverable without becoming dashboard workspaces.
 export const catalogTools = toolRegistry.getAllTools().filter(tool =>
-  tool.interfaces.includes('dashboard') || tool.id === 'link-extractor')
+  tool.interfaces.includes('dashboard') || (tool.panelShortcut && tool.interfaces.includes('sidepanel')))
 
 export function catalogHash(id: string) {
-  return catalogTools.find(tool => tool.id === id)?.interfaces.includes('sidepanel')
+  return catalogTools.find(tool => tool.id === id && !tool.interfaces.includes('dashboard'))
     ? '#panel/' + id : toolHash(id)
 }
 
