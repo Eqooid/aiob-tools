@@ -12,10 +12,13 @@ export const limits = {
   ].join(''),
 }
 
+export type SourceStatus = 'absent' | 'available' | 'omitted' | 'oversized'
+
 export type Entry = {
   position: number
   url: string
   originalSrc: string | null
+  originalSrcStatus: SourceStatus
   sourceType: 'currentSrc' | 'src'
   naturalWidth: number | null
   naturalHeight: number | null
@@ -25,7 +28,7 @@ export type Entry = {
   title: string | null
   loading: string | null
   srcset: string | null
-  srcsetStatus: 'absent' | 'available' | 'omitted' | 'oversized'
+  srcsetStatus: SourceStatus
   insidePicture: boolean
   complete: boolean
   truncated: boolean
@@ -43,6 +46,25 @@ export function extractImages(expected: string, max: typeof limits): Snapshot | 
 
   const tree = Document.prototype.createTreeWalker.call(document, document)
   const encoder = new TextEncoder()
+  function source(raw: string | null): { status: SourceStatus; url?: URL } {
+    if (raw === null) return { status: 'absent' }
+    if (raw.length > max.url) return { status: 'oversized' }
+    if (raw === '') return { status: 'available' }
+    const url = raw.trim() ? URL.parse(raw, base) : null
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+      return { status: 'omitted' }
+    }
+    // A same-scheme reference without // can look like a path against this
+    // document but expose userinfo or an invalid authority when read alone.
+    if (/^[\x00-\x20]*https?:(?!\/\/)/i.test(raw.replace(/[\t\n\r]/g, ''))) {
+      const standalone = URL.parse(raw)
+      if (!standalone || standalone.username || standalone.password) return { status: 'omitted' }
+      if (standalone.href.length > max.url) return { status: 'oversized' }
+    }
+    if (url.href.length > max.url) return { status: 'oversized' }
+    return { status: 'available', url }
+  }
+
   const candidate = new RegExp(max.candidate, 'y')
   function responsive(value: string | null): Entry['srcsetStatus'] {
     if (value === null) return 'absent'
@@ -83,26 +105,14 @@ export function extractImages(expected: string, max: typeof limits): Snapshot | 
     }
     position++
     const img = node
-    const originalSrc = img.getAttribute('src')
+    const raw = img.getAttribute('src')
+    const original = source(raw)
     const current = img.currentSrc
-    if ((current?.length ?? 0) > max.url || (originalSrc?.length ?? 0) > max.url) {
+    const selected = current?.length > max.url || !!current?.trim()
+    const primary = selected ? source(current) : original
+    if (!primary.url) {
       result.skipped++
-      result.partial = true
-      continue
-    }
-    const selected = !!current?.trim()
-    const raw = selected ? current : originalSrc
-    const url = raw?.trim() ? URL.parse(raw, base) : null
-    if (!url || url.href.length > max.url || !['http:', 'https:'].includes(url.protocol) ||
-        url.username || url.password) {
-      result.skipped++
-      if (url && url.href.length > max.url) result.partial = true
-      continue
-    }
-    // A responsive image may also have a credential-bearing fallback.
-    const fallback = selected && originalSrc ? URL.parse(originalSrc, base) : null
-    if (fallback?.username || fallback?.password) {
-      result.skipped++
+      if (primary.status === 'oversized') result.partial = true
       continue
     }
     let truncated = false
@@ -117,7 +127,8 @@ export function extractImages(expected: string, max: typeof limits): Snapshot | 
     const rect = img.getBoundingClientRect()
     const measure = (n: number) => Number.isFinite(n) && n >= 0 ? n : null
     const entry: Entry = {
-      position, url: url.href, originalSrc, sourceType: selected ? 'currentSrc' : 'src',
+      position, url: primary.url.href, sourceType: selected ? 'currentSrc' : 'src',
+      originalSrcStatus: original.status, originalSrc: original.status === 'available' ? raw : null,
       naturalWidth: img.naturalWidth || null, naturalHeight: img.naturalHeight || null,
       renderedWidth: measure(rect.width), renderedHeight: measure(rect.height),
       alt: field('alt'), title: field('title'), loading: field('loading'),

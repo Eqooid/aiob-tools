@@ -45,8 +45,10 @@ export function ImageResults({ results, session, message, failed }: {
       {partial && <p className="font-medium text-foreground">Extraction limit reached. Showing partial results.</p>}
       {!!skipped && <p>{skipped} unsupported, missing or oversized sources skipped.</p>}
       {images.some(image => image.truncated) && <p>Some metadata was truncated. See image details.</p>}
-      {images.some(image => image.srcsetStatus === 'omitted') && <p>Some srcset metadata was omitted for privacy.</p>}
-      {images.some(image => image.srcsetStatus === 'oversized') && <p>Some srcset metadata exceeded the size limit.</p>}
+      {images.some(i => i.originalSrcStatus === 'omitted' || i.srcsetStatus === 'omitted') &&
+        <p>Some source metadata was omitted for privacy.</p>}
+      {images.some(i => i.originalSrcStatus === 'oversized' || i.srcsetStatus === 'oversized') &&
+        <p>Some source metadata exceeded the size limit.</p>}
       {images.length ? <p>{images.length} {images.length === 1 ? 'image' : 'images'} · {unique} unique · {images.length - unique} {images.length - unique === 1 ? 'duplicate' : 'duplicates'}</p>
         : !partial && <p>{skipped ? 'No supported image URLs.' : 'No images found.'}</p>}
     </div>

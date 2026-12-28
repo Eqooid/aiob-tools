@@ -1,22 +1,28 @@
 import { ChevronDown, Copy, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import type { ImageRecord } from './images'
+import type { SourceStatus } from './extract-images'
 import type { Session } from './session'
 
 function size(width: number | null, height: number | null) {
   return width === null && height === null ? 'Unknown' : (width ?? '?') + ' × ' + (height ?? '?')
 }
 
+function sourceText(value: string | null, status: SourceStatus) {
+  if (status === 'omitted') return 'Omitted for privacy'
+  if (status === 'oversized') return 'Exceeds metadata limit'
+  return value
+}
+
 export function Details({ image }: { image: ImageRecord }) {
   const fields = {
-    URL: image.url, 'Original src': image.originalSrc, Source: image.sourceType,
+    URL: image.url, 'Original src': sourceText(image.originalSrc, image.originalSrcStatus), Source: image.sourceType,
     Filename: image.filename, Hostname: image.hostname, 'Estimated format (URL)': image.format,
     'Intrinsic size': size(image.naturalWidth, image.naturalHeight),
     'Rendered size (CSS px)': size(image.renderedWidth, image.renderedHeight),
     'Aspect ratio': image.ratio ?? 'Unknown', Orientation: image.orientation,
     Alt: image.alt, Title: image.title, Loading: image.loading, 'Load status': image.status,
-    Srcset: image.srcsetStatus === 'omitted' ? 'Omitted for privacy'
-      : image.srcsetStatus === 'oversized' ? 'Exceeds metadata limit' : image.srcset,
+    Srcset: sourceText(image.srcset, image.srcsetStatus),
     'Inside picture': image.insidePicture ? 'Yes' : 'No',
     'Document position': image.position, 'Metadata truncated': image.truncated ? 'Yes' : 'No',
   }

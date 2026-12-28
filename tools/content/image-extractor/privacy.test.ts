@@ -9,7 +9,7 @@ import type { Session } from './session'
 
 vi.mock('@/components/ui/button', () => ({ Button: 'button' }))
 const entry = {
-  url: 'https://example.test/a.jpg?private', originalSrc: 'a.jpg', sourceType: 'src', naturalWidth: null,
+  url: 'https://example.test/a.jpg?private', originalSrc: 'a.jpg', originalSrcStatus: 'available', sourceType: 'src', naturalWidth: null,
   naturalHeight: null, renderedWidth: 0, renderedHeight: 0, alt: '<img src="https://example.test">',
   title: null, loading: null, srcset: null, srcsetStatus: 'absent', insidePicture: false, complete: true, truncated: false,
 }
@@ -18,6 +18,25 @@ const results = parseResults({
 })!
 const session: Session = { act: vi.fn(), clear: vi.fn(), resetAction: vi.fn(), extract: vi.fn() }
 afterEach(() => vi.unstubAllGlobals())
+
+it('shows each original src state and aggregates omissions across both fields', () => {
+  const entries = [
+    { originalSrcStatus: 'absent', originalSrc: null },
+    { originalSrcStatus: 'available', originalSrc: '' },
+    { originalSrcStatus: 'available', originalSrc: '../photo.jpg' },
+    { originalSrcStatus: 'omitted', originalSrc: null },
+    { originalSrcStatus: 'oversized', originalSrc: null },
+  ].map((fields, i) => ({ ...entry, ...fields, sourceType: 'currentSrc', position: i + 1 }))
+  const sample = parseResults({ images: entries, skipped: 0, partial: false })!
+  const summary = renderToStaticMarkup(createElement(ImageResults, { results: sample, session }))
+  expect(summary.match(/omitted for privacy/g)).toHaveLength(1)
+  expect(summary.match(/exceeded the size limit/g)).toHaveLength(1)
+  const labels = ['Missing', 'Empty', '../photo.jpg', 'Omitted for privacy', 'Exceeds metadata limit']
+  sample.images.forEach((image, i) => {
+    const markup = renderToStaticMarkup(createElement(Details, { image }))
+    expect(markup.split('>Original src</dt>')[1]?.split('</dd>')[0]).toContain('>' + labels[i])
+  })
+})
 
 it('distinguishes absent, empty, omitted and oversized metadata in details and summary', () => {
   const entries = ['absent', 'available', 'omitted', 'oversized', 'omitted'].map((srcsetStatus, i) => ({

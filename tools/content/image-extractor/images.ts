@@ -48,6 +48,21 @@ function text(value: unknown, max: number) {
 // The document base stays in the page. A neutral HTTP(S) base lets us check
 // explicit authorities (including //host) without retaining source context.
 const validationBase = 'https://example.invalid/'
+export function validOriginalSrc(value: unknown, status: unknown) {
+  if (status !== 'available') {
+    return value === null && (status === 'absent' || status === 'omitted' || status === 'oversized')
+  }
+  if (typeof value !== 'string' || value.length > limits.url) return false
+  if (value === '') return true
+  if (!value.trim()) return false
+  // Parse explicit schemes independently so the placeholder cannot turn an
+  // invalid authority into a relative path. Keep the base short for long paths.
+  const explicit = /^[\x00-\x20]*https?:/i.test(value.replace(/[\t\n\r]/g, ''))
+  const url = explicit ? URL.parse(value) : URL.parse(value, 'http://a/')
+  return !!url && url.href.length <= limits.url && !url.username && !url.password &&
+    (url.protocol === 'http:' || url.protocol === 'https:')
+}
+
 export function validSrcset(value: unknown, status: unknown) {
   if (status !== 'available') {
     return value === null && (status === 'absent' || status === 'omitted' || status === 'oversized')
@@ -69,9 +84,9 @@ export function validSrcset(value: unknown, status: unknown) {
 }
 
 function valid(item: unknown, previous: number): item is Entry {
-  return fields(item, 16) && typeof item.position === 'number' && Number.isInteger(item.position) &&
+  return fields(item, 17) && typeof item.position === 'number' && Number.isInteger(item.position) &&
     item.position > previous && item.position <= limits.inspected &&
-    text(item.originalSrc, limits.url) && validSrcset(item.srcset, item.srcsetStatus) &&
+    validOriginalSrc(item.originalSrc, item.originalSrcStatus) && validSrcset(item.srcset, item.srcsetStatus) &&
     (item.sourceType === 'currentSrc' || (item.sourceType === 'src' && typeof item.originalSrc === 'string' && !!item.originalSrc.trim())) &&
     [item.alt, item.title, item.loading].every(v => text(v, limits.metadata)) &&
     [item.naturalWidth, item.naturalHeight].every(v => v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v > 0)) &&
@@ -91,8 +106,7 @@ export function parseResults(value: unknown): Results | undefined {
   for (const item of value.images) {
     if (!valid(item, previous)) return
     const url = destination(item.url)
-    const original = item.originalSrc ? URL.parse(item.originalSrc, validationBase) : null
-    if (!url || original?.username || original?.password) return
+    if (!url) return
     bytes += encoder.encode(JSON.stringify(item)).length + 1
     if (bytes > limits.bytes) return
     previous = item.position

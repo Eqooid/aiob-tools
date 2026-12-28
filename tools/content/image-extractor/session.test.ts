@@ -11,7 +11,7 @@ const page = { kind: 'ready', tabId: 5, windowId: 3, url: 'https://test.test/', 
 const entry: Entry = {
   position: 1, url: page.url + 'a.jpg', originalSrc: 'a.jpg', sourceType: 'src', naturalWidth: null, naturalHeight: null,
   renderedWidth: 0, renderedHeight: 0, alt: null, title: null, loading: null, srcset: null,
-  srcsetStatus: 'absent', insidePicture: false, complete: true, truncated: false,
+  originalSrcStatus: 'available', srcsetStatus: 'absent', insidePicture: false, complete: true, truncated: false,
 }
 const result = { images: [entry, { ...entry, alt: '', position: 2, truncated: true }], partial: false, skipped: 0 }
 const frames = [{ frameId: 0, result }]
@@ -109,9 +109,9 @@ it('recovers from clipboard errors and refuses stale copies after refresh', asyn
 it('exports fixed columns with presence, truncation, missing dimensions and safe filenames', () => {
   const images = parseResults(result)!.images
   const rows = csv(images).split('\r\n')
-  expect(rows.map(row => row.split(',').length)).toEqual([22, 22, 22])
-  expect(rows[0]).toMatch(/,Srcset status$/)
-  expect(rows[1]).toMatch(/,"absent"$/)
+  expect(rows.map(row => row.split(',').length)).toEqual([23, 23, 23])
+  expect(rows[0]).toMatch(/,Srcset status,Original src status$/)
+  expect(rows[1]).toMatch(/,"absent","available"$/)
   expect(rows[0]).toContain('Estimated format,Intrinsic width,Intrinsic height,Rendered width,Rendered height')
   expect(rows[1]).toContain('"JPEG","","","0","0","","Unknown","No","","","","Unavailable","No","","No"')
   expect(rows[2]).toContain('"Unknown","Yes","","","","Unavailable","No","","Yes"')
@@ -134,7 +134,7 @@ it('escapes multiline metadata and neutralizes formulas only for CSV', () => {
     const danger = prefix + '漢,"x"\ny'
     const row = Object.freeze({ ...image, filename: danger, originalSrc: danger, alt: danger, title: danger, loading: danger, srcset: danger })
     expect(csv([row]).split("\"'" + prefix + '漢,""x""\ny"')).toHaveLength(6)
-    expect(csv([row])).toMatch(/,"omitted"$/)
+    expect(csv([row])).toMatch(/,"omitted","available"$/)
     expect(plain([row])).toBe(entry.url)
   }
   for (const prefix of ['=', '+', '-', '@', '\t', '\r', '\n', '  =']) {

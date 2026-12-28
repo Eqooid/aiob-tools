@@ -39,6 +39,150 @@ function fixture(nodes: object[], override: Partial<typeof limits> = {}, baseURI
 }
 afterEach(() => vi.unstubAllGlobals())
 
+it('F02 omits malformed credentials from the original src while keeping the selected image', () => {
+  const src = 'https://review-user-23b:review-password-23b@cdn.test:bad/photo.jpg'
+  const currentSrc = 'https://cdn.test/ok.jpg'
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const snapshot = fixture([Object.assign(new Img({
+    src, srcset: 'ok.jpg 1x', alt: 'Example', title: 'Photo',
+  }), { currentSrc })])
+  const result = parseResults(snapshot)!
+  expect(result.skipped).toBe(0)
+  expect(result.images).toMatchObject([{ position: 1, url: currentSrc, sourceType: 'currentSrc',
+    srcset: 'ok.jpg 1x', alt: 'Example', title: 'Photo', naturalWidth: 1920, renderedHeight: 0 }])
+  expect(plain(result.images)).toBe(currentSrc)
+  const image = result.images[0]!
+  const details = renderToStaticMarkup(createElement(Details, { image }))
+  const rows = [true, false].map(grid => renderToStaticMarkup(createElement(ImageRow, {
+    image, grid, checked: false, toggle: vi.fn(), act: vi.fn(),
+  })))
+  const outputs = { snapshot: JSON.stringify(snapshot), parsed: JSON.stringify(result),
+    details, rows: rows.join(''), csv: csv(result.images) }
+  for (const [label, value] of Object.entries(outputs)) {
+    expect.soft(value.includes('review-user-23b'), label + ' username').toBe(false)
+    expect.soft(value.includes('review-password-23b'), label + ' password').toBe(false)
+  }
+  expect(fetch).not.toHaveBeenCalled()
+  expect(image).toMatchObject({ originalSrc: null, originalSrcStatus: 'omitted' })
+  expect(details).toContain('Omitted for privacy')
+})
+
+const selectedUrl = 'https://cdn.test/selected.jpg?sig=A%2fb&b=2&a=1#image'
+function selectedImage(attributes: Record<string, string>) {
+  return Object.assign(new Img(attributes), { currentSrc: selectedUrl })
+}
+
+it('discards invalid originals but only skips images without a valid primary source', () => {
+  const bad = ['https://cdn.test:bad/a', 'http://cdn.test:65536/a', 'https://[::1/a', 'https://bad host/a',
+    'https://', 'http://:123/a', '//[broken/a', '//demo@cdn.test/a', 'https://:fakepass@cdn.test/a',
+    'https://%64emo:%66akepass@cdn.test/a', '  JaVaScRiPt:x ', 'data:image/png,a', 'blob:https://cdn.test/a',
+    'file:///a', 'vbscript:x', 'chrome://settings', 'chrome-extension://a', 'edge://a', 'about:blank', 'custom://a']
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const snapshot = fixture(bad.map(src => selectedImage({ src, srcset: 'ok.jpg 1x' })))
+  expect(snapshot).toMatchObject({ skipped: 0, partial: false })
+  const results = parseResults(snapshot)!
+  expect(results.images).toHaveLength(bad.length)
+  results.images.forEach((image, i) => {
+    expect(image).toMatchObject({ position: i + 1, url: selectedUrl, originalSrc: null,
+      originalSrcStatus: 'omitted', srcset: 'ok.jpg 1x' })
+    const details = renderToStaticMarkup(createElement(Details, { image }))
+    expect(details.split('>Original src</dt>')[1]?.split('</dd>')[0]).toContain('>Omitted for privacy')
+  })
+  const exported = csv(results.images)
+  expect(exported.split(',"","currentSrc"')).toHaveLength(bad.length + 1)
+  const rejected = fixture([...bad.map(src => new Img({ src, srcset: 'ok.jpg 1x' })),
+    new Img(), new Img({ src: '' }), new Img({ src: '  ' }), new Img({ src: 'ok.jpg' })])
+  expect(rejected.skipped).toBe(bad.length + 3)
+  expect(rejected.images).toMatchObject([{ sourceType: 'src', originalSrc: 'ok.jpg' }])
+  const invalidSelected = bad.map(currentSrc => Object.assign(new Img({ src: 'ok.jpg' }), { currentSrc }))
+  expect(fixture(invalidSelected)).toEqual({ images: [], skipped: bad.length, partial: false })
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('omits ambiguous same-scheme originals before a different validation base can reinterpret them', () => {
+  for (const scheme of ['http', 'https']) {
+    const src = scheme + ':review-user-23b:review-password-23b@cdn.test:bad/photo.jpg'
+    const disguised = ' \tH\n' + scheme.slice(1) + ':demo:fakepass@cdn.test/a'
+    const snapshot = fixture([selectedImage({ src }), selectedImage({ src: '../safe.jpg' }),
+      selectedImage({ src: disguised })], {}, scheme + '://page.test/')
+    expect(JSON.stringify(snapshot)).not.toMatch(/review-user|review-password/)
+    const images = parseResults(snapshot)!.images
+    expect(images).toMatchObject([
+      { url: selectedUrl, originalSrc: null, originalSrcStatus: 'omitted' },
+      { url: selectedUrl, originalSrc: '../safe.jpg' },
+      { url: selectedUrl, originalSrc: null, originalSrcStatus: 'omitted' },
+    ])
+    const forged = { ...snapshot.images[1]!, position: 1, originalSrc: src }
+    expect(parseResults({ ...snapshot, images: [forged] })).toBeUndefined()
+    expect(parseResults({ ...snapshot, images: [{ ...forged, originalSrc: disguised }] })).toBeUndefined()
+    expect(csv([{ ...images[1]!, originalSrc: src }])).not.toMatch(/review-user|review-password/)
+  }
+})
+
+it('preserves safe raw originals and distinguishes empty and absent attributes', () => {
+  const safe = ['http://cdn.test:8080/photo', 'https://例え.test/名.jpg', 'a%20b.jpg?sig=X%2fy&b=3&a=4#p',
+    '/root', '../up', '//test.test/x', 'https://cdn.test/name@example.com.png', 'a?author=user@example.com', '']
+  const snapshot = fixture([...safe.map(src => selectedImage({ src })), selectedImage({ srcset: 'a 1x' })])
+  const { images } = parseResults(snapshot)!
+  expect(images.map(i => i.originalSrc)).toEqual([...safe, null])
+  expect(images.map(i => i.originalSrcStatus)).toEqual([...safe.map(() => 'available'), 'absent'])
+  expect(images.every(i => i.url === selectedUrl)).toBe(true)
+  expect(csv(images)).toContain('"a%20b.jpg?sig=X%2fy&b=3&a=4#p"')
+  expect(csv(images).split('\r\n').slice(-2).map(row => row.split(',').at(-1))).toEqual(['"available"', '"absent"'])
+  for (const baseURI of ['file:///photos/', 'https://demo:fakepass@cdn.test/']) {
+    expect(fixture([selectedImage({ src: '../up' })], {}, baseURI).images[0]?.originalSrcStatus).toBe('omitted')
+  }
+})
+
+it('bounds both raw and resolved originals without truncating or losing the selected image', () => {
+  const exact = 'https://cdn.test/'.padEnd(limits.url, 'x')
+  const oversized = exact + 'y'
+  const snapshot = fixture([exact, oversized, '漢'.repeat(1000)].map(src => selectedImage({ src, srcset: 'a 1x' })))
+  expect(snapshot).toMatchObject({ skipped: 0, partial: false })
+  const { images } = parseResults(snapshot)!
+  expect(images[0]?.originalSrc).toBe(exact)
+  expect(images.slice(1)).toHaveLength(2)
+  for (const image of images.slice(1)) {
+    expect(image).toMatchObject({ url: selectedUrl, originalSrc: null, originalSrcStatus: 'oversized',
+      srcset: 'a 1x', truncated: false })
+  }
+  expect(fixture([new Img({ src: oversized }), Object.assign(new Img({ src: 'ok' }), { currentSrc: oversized })]))
+    .toEqual({ images: [], skipped: 2, partial: true })
+})
+
+it('rejects forged original metadata and independently rechecks it during CSV generation', () => {
+  const snapshot = fixture([selectedImage({ src: 'ok.jpg', srcset: 'ok.jpg 1x' })])
+  const record = parseResults(snapshot)!.images[0]!
+  const entry = snapshot.images[0]!
+  for (const originalSrcStatus of ['absent', 'omitted', 'oversized', 'invalid', undefined]) {
+    expect(parseResults({ ...snapshot, images: [{ ...entry, originalSrcStatus }] })).toBeUndefined()
+  }
+  for (const originalSrc of [null, '//demo:fakepass@cdn.test:bad/a', 'https://demo@cdn.test/a',
+    'data:image/png,abc', 'x'.repeat(limits.url + 1)]) {
+    expect(parseResults({ ...snapshot, images: [{ ...entry, originalSrc }] })).toBeUndefined()
+    const row = csv([{ ...record, originalSrc }])
+    expect(row).toContain(',"","currentSrc"')
+    expect(row).toContain('"ok.jpg 1x","No","available","omitted"')
+  }
+  expect(parseResults({ ...snapshot, images: [{ ...entry, sourceType: 'src', originalSrc: '' }] })).toBeUndefined()
+})
+
+it('keeps both supplementary fields private across filtered and selected exports', () => {
+  const unsafe = '//demo:fakepass@cdn.test/a'
+  const { images } = parseResults(fixture([new Img({ src: 'other.jpg' }),
+    selectedImage({ src: unsafe, srcset: 'a 1x, ' + unsafe + ' 2x', alt: '写真' })]))!
+  expect(images[1]).toMatchObject({ originalSrc: null, srcset: null, position: 2 })
+  const filtered = filterImages(images, { ...defaults, query: '写真' })
+  for (const scope of ['All', 'Filtered', 'Selected']) {
+    const rows = scoped(images, filtered, new Set([2]), scope)
+    expect(plain(rows)).toBe(scope === 'All' ? images[0]!.url + '\n' + selectedUrl : selectedUrl)
+    expect(csv(rows)).not.toMatch(/demo|fakepass/)
+    expect(csv(rows)).toContain('"omitted","omitted"')
+  }
+})
+
 it('F01 keeps the selected image without retaining alternate credentials', () => {
   const user = 'review-user-23a'
   const password = 'review-password-23a'
@@ -145,7 +289,9 @@ it('rejects forged responsive payloads and credential-bearing primary or origina
     expect(parseResults({ ...snapshot, images: [{ ...entry, ...patch }] })).toBeUndefined()
   }
   const fallback = Object.assign(new Img({ src: unsafe }), { currentSrc: entry.url })
-  expect(fixture([fallback]).skipped).toBe(1)
+  expect(fixture([fallback])).toMatchObject({ skipped: 0, images: [
+    { url: entry.url, originalSrc: null, originalSrcStatus: 'omitted' },
+  ] })
 })
 
 it('exports only retained responsive metadata across scopes without modifying the snapshot', () => {
