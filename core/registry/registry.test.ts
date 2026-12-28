@@ -5,6 +5,14 @@ import type { ToolDefinition } from './types'
 import { catalogHash, resolveTool } from '../dashboard'
 import { searchCatalog, searchDashboard } from '../search'
 
+it('routes Image Extractor search matches to the panel shortcut only', () => {
+  const tool = toolRegistry.getToolById('image-extractor')!
+  expect(tool).toMatchObject({ category: 'content', interfaces: ['sidepanel'], panelShortcut: true })
+  for (const keyword of ['IMG', 'photo', 'resolution', 'srcset', 'avif']) expect(searchCatalog(keyword)).toContain(tool)
+  expect(catalogHash(tool.id)).toBe('#panel/image-extractor')
+  expect(resolveTool('#tool/image-extractor')).toBeUndefined()
+})
+
 it('discovers Link Extractor through a Content Tools shortcut without mounting it in the dashboard', () => {
   const tool = toolRegistry.getToolById('link-extractor')!
   expect(tool.interfaces).toEqual(['sidepanel'])

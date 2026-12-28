@@ -7,6 +7,7 @@ import { catalogTools } from './dashboard'
 
 const inspector = panelTool('page-inspector')!
 const extractor = panelTool('link-extractor')!
+const images = panelTool('image-extractor')!
 const future: ToolDefinition = {
   ...extractor, id: 'future-panel', name: 'Future panel', category: 'inspector',
   interfaces: ['dashboard', 'sidepanel'], keywords: ['sheet'],
@@ -17,7 +18,7 @@ const registry = createToolRegistry([
 ])
 
 it('uses registry order with stable tool identities and existing catalog eligibility', () => {
-  expect(panelTools).toEqual([inspector, extractor])
+  expect(panelTools).toEqual([inspector, extractor, images])
   expect(panelTool('missing')).toBeUndefined()
   expect(panelTool('regex-tester')).toBeUndefined()
   expect(catalogTools).toContain(extractor)
@@ -41,7 +42,8 @@ it('groups future panel and multi-interface definitions in first-category order'
 })
 
 it.each(['Link Extractor', ' TRACT ', 'HREF', 'content tools'])('matches %s without changing the default', query => {
-  expect(panelGroups(query)).toEqual([['content Tools', [extractor]]])
+  const tools = query === ' TRACT ' || query === 'content tools' ? [extractor, images] : [extractor]
+  expect(panelGroups(query)).toEqual([['content Tools', tools]])
   expect(defaultPanelTool()).toBe(inspector)
 })
 

@@ -1,13 +1,10 @@
+import { cell, exportName, saveFile, type Format } from '../../../lib/export-file'
 import type { Link } from './links'
+
+export type { Format }
 
 export function plain(links: Link[]) {
   return links.map(link => link.url).join('\n')
-}
-
-function cell(value: string) {
-  // Quote before CSV escaping so spreadsheets treat potentially executable cells as text.
-  const prefix = /^[\s\p{Cc}\p{Cf}]*[=+\-@\t\r\n]/u.test(value) ? "'" : ''
-  return '"' + prefix + value.replaceAll('"', '""') + '"'
 }
 
 export function csv(links: Link[]) {
@@ -20,24 +17,10 @@ export function csv(links: Link[]) {
   return rows.join('\r\n')
 }
 
-export type Format = 'TXT' | 'CSV'
-
 export function filename(format: Format, now = new Date()) {
-  const stamp = now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
-  return 'aiob-links-' + stamp + '.' + format.toLowerCase()
+  return exportName('links', format, now)
 }
 
 export function download(links: Link[], format: Format) {
-  const file = format === 'CSV'
-    ? new Blob(['\uFEFF', csv(links)], { type: 'text/csv;charset=utf-8' })
-    : new Blob([plain(links)], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(file)
-  try {
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename(format)
-    anchor.click()
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 30_000)
-  }
+  saveFile('links', format, format === 'CSV' ? csv(links) : plain(links))
 }

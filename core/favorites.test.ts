@@ -12,6 +12,11 @@ const uuid = 'uuid-generator'
 const key = 'local:favoriteToolIds'
 const ids = dashboardTools.map(tool => tool.id)
 
+it('can pin Image Extractor to the popup catalog', () => {
+  const ids = favoriteIds(['image-extractor'])
+  expect(orderPopupTools(searchCatalog(''), ids, '')[0]?.id).toBe('image-extractor')
+})
+
 it('favorites the Link Extractor shortcut in popup and catalog order', () => {
   const favorite = favoriteIds(['link-extractor'])
   expect(orderPopupTools(searchCatalog(''), favorite, '')[0]?.id).toBe('link-extractor')

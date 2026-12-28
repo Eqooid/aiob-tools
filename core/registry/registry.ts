@@ -1,3 +1,4 @@
+import { imageExtractor } from '../../tools/content/image-extractor/definition'
 import { tabManager } from '../../tools/browser/tab-manager/definition'
 import { linkExtractor } from '../../tools/content/link-extractor/definition'
 import { base64Converter } from '../../tools/developer/base64-converter/definition'
@@ -53,7 +54,7 @@ export function createToolRegistry(definitions: readonly ToolDefinition[]) {
 
 const registeredTools: readonly ToolDefinition[] = [
   jsonFormatter, jwtDecoder, base64Converter, uuidGenerator, textDiff, timestampConverter, regexTester,
-  tabManager, pageInspector, urlParser, linkExtractor,
+  tabManager, pageInspector, urlParser, linkExtractor, imageExtractor,
 ]
 
 export const toolRegistry = createToolRegistry(registeredTools)

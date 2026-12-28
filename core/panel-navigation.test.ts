@@ -42,7 +42,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('accepts both registered tools only within the ten-second lifetime', () => {
+it('accepts registered tools only within the ten-second lifetime', () => {
+  expect(validIntent({ ...original, toolId: 'image-extractor' }, 101, now)).toBe(true)
   expect(validIntent(original, 101, now)).toBe(true)
   expect(validIntent(newer, 101, now)).toBe(true)
   expect(validIntent(newer, 101, now + intentLifetime - 1)).toBe(true)
