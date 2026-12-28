@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ImageResults } from './ImageResults'
-import { ImageRow } from './ImageRow'
+import { Details, ImageRow } from './ImageRow'
 import { limits } from './extract-images'
 import { defaults, filterImages, parseResults, select } from './images'
 import type { Session } from './session'
@@ -11,13 +11,29 @@ vi.mock('@/components/ui/button', () => ({ Button: 'button' }))
 const entry = {
   url: 'https://example.test/a.jpg?private', originalSrc: 'a.jpg', sourceType: 'src', naturalWidth: null,
   naturalHeight: null, renderedWidth: 0, renderedHeight: 0, alt: '<img src="https://example.test">',
-  title: null, loading: null, srcset: null, insidePicture: false, complete: true, truncated: false,
+  title: null, loading: null, srcset: null, srcsetStatus: 'absent', insidePicture: false, complete: true, truncated: false,
 }
 const results = parseResults({
   images: Array.from({ length: 90 }, (_, i) => ({ ...entry, position: i + 1 })), skipped: 0, partial: true,
 })!
 const session: Session = { act: vi.fn(), clear: vi.fn(), resetAction: vi.fn(), extract: vi.fn() }
 afterEach(() => vi.unstubAllGlobals())
+
+it('distinguishes absent, empty, omitted and oversized metadata in details and summary', () => {
+  const entries = ['absent', 'available', 'omitted', 'oversized', 'omitted'].map((srcsetStatus, i) => ({
+    ...entry, position: i + 1, srcsetStatus, srcset: srcsetStatus === 'available' ? '' : null,
+  }))
+  const sample = parseResults({ images: entries, skipped: 0, partial: false })!
+  const summary = renderToStaticMarkup(createElement(ImageResults, { results: sample, session }))
+  expect(summary.match(/omitted for privacy/g)).toHaveLength(1)
+  expect(summary).toContain('exceeded the size limit')
+  const labels = ['Missing', 'Empty', 'Omitted for privacy', 'Exceeds metadata limit']
+  labels.forEach((label, i) => {
+    const markup = renderToStaticMarkup(createElement(Details, { image: sample.images[i]! }))
+    expect(markup.split('>Srcset</dt>')[1]?.split('</dd>')[0]).toContain('>' + label)
+    expect(markup).not.toMatch(/<img|srcset=|url\(/i)
+  })
+})
 
 it('renders a bounded first batch with feedback and no image loading or automatic actions', () => {
   const markup = renderToStaticMarkup(createElement(ImageResults, { results, session }))

@@ -39,13 +39,15 @@ On an HTTP or HTTPS page, click the toolbar icon and choose **Image Extractor** 
 
 Each main-document HTML `img` counts once, including linked images and images in `picture`. The browser's nonempty `currentSrc` takes priority. Otherwise the original `src` resolves against the document base and may differ from the eventual image. Unsupported selected sources never fall back to another candidate. Only HTTP and HTTPS URLs without embedded credentials qualify. Frames, shadow trees, CSS backgrounds and inline SVG are excluded. Lazy and broken images can have URLs without known dimensions. The tool neither scrolls nor loads candidates from `srcset`.
 
+The optional `srcset` field preserves a single URL or up to 32 HTTP(S) candidates with explicit, distinct width or density descriptors of the same kind. Relative URLs are checked against the document base. Embedded credentials, unsupported schemes, malformed syntax or ambiguous values such as literal commas in URL tokens cause the entire field to be omitted. A valid primary image stays available. Details and the final CSV column distinguish absent, available, omitted and oversized lists. Credential checks do not redact sensitive query parameters or temporary signatures from otherwise valid URLs.
+
 Details show browser-reported intrinsic dimensions (possibly density-corrected), their reduced ratio and orientation, and the bounding rectangle in CSS pixels including transforms, fractions and zero sizes. Format is estimated from the URL extension. **Missing alt** excludes explicitly empty attributes. Search filenames, URLs, hosts, alt text and titles. Combine filters for hostname, estimated format, minimum intrinsic dimensions and orientation. **Hide duplicates** keeps the first matching occurrence per exact resolved URL, including query order and fragments.
 
 List and Grid share selection. **Select all** includes matches beyond the rendered batch. Filtering drops hidden selections. Copy or export **All** (including duplicates), **Filtered** or **Selected** in document order. TXT and clipboard use one URL per line. UTF-8 CSV includes metadata and protects possible spreadsheet formulas. Review signed URLs and metadata before sharing.
 
 Both views use metadata only. The extension cannot verify the network destination of arbitrary hostnames before contacting them, so there are no inline preview requests or caches. **Open in new tab** explicitly navigates a background tab. The browser may send credentials, follow redirects or download a file.
 
-Limits are 100,000 DOM nodes, 5,000 inspected images, 2,000 returned occurrences and 2 MiB of serialized data. Partial totals cover captured results only. URLs over 8,192 UTF-16 units are skipped. Alt, title and loading are capped at 500 units each and srcset at 2,048, with truncation flagged. Results stay in memory and render in batches of 60.
+Limits are 100,000 DOM nodes, 5,000 inspected images, 2,000 returned occurrences and 2 MiB of serialized data. Partial totals cover captured results only. URLs over 8,192 UTF-16 units are skipped. Alt, title and loading are capped at 500 units each with truncation flagged. A `srcset` over 2,048 units is discarded in full before candidate validation. Results stay in memory and render in batches of 60.
 
 ## Link Extractor (unreleased)
 

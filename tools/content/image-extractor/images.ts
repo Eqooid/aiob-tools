@@ -45,10 +45,33 @@ function text(value: unknown, max: number) {
   return value === null || (typeof value === 'string' && value.length <= max)
 }
 
+// The document base stays in the page. A neutral HTTP(S) base lets us check
+// explicit authorities (including //host) without retaining source context.
+const validationBase = 'https://example.invalid/'
+export function validSrcset(value: unknown, status: unknown) {
+  if (status !== 'available') {
+    return value === null && (status === 'absent' || status === 'omitted' || status === 'oversized')
+  }
+  if (typeof value !== 'string' || value.length > limits.srcset) return false
+  if (!value) return true
+  const candidate = new RegExp(limits.candidate, 'y')
+  for (let i = 0; i < limits.candidates; i++) {
+    const match = candidate.exec(value)
+    if (!match) return false
+    const [, raw, descriptor, comma] = match
+    if (!raw || (!descriptor && (i || comma))) return false
+    const url = URL.parse(raw, validationBase)
+    if (!url || url.href.length > limits.url || url.username || url.password ||
+        !['http:', 'https:'].includes(url.protocol)) return false
+    if (!comma) return true
+  }
+  return false
+}
+
 function valid(item: unknown, previous: number): item is Entry {
-  return fields(item, 15) && typeof item.position === 'number' && Number.isInteger(item.position) &&
+  return fields(item, 16) && typeof item.position === 'number' && Number.isInteger(item.position) &&
     item.position > previous && item.position <= limits.inspected &&
-    text(item.originalSrc, limits.url) && text(item.srcset, limits.srcset) &&
+    text(item.originalSrc, limits.url) && validSrcset(item.srcset, item.srcsetStatus) &&
     (item.sourceType === 'currentSrc' || (item.sourceType === 'src' && typeof item.originalSrc === 'string' && !!item.originalSrc.trim())) &&
     [item.alt, item.title, item.loading].every(v => text(v, limits.metadata)) &&
     [item.naturalWidth, item.naturalHeight].every(v => v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v > 0)) &&
@@ -68,7 +91,8 @@ export function parseResults(value: unknown): Results | undefined {
   for (const item of value.images) {
     if (!valid(item, previous)) return
     const url = destination(item.url)
-    if (!url) return
+    const original = item.originalSrc ? URL.parse(item.originalSrc, validationBase) : null
+    if (!url || original?.username || original?.password) return
     bytes += encoder.encode(JSON.stringify(item)).length + 1
     if (bytes > limits.bytes) return
     previous = item.position

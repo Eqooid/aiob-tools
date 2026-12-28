@@ -7,7 +7,7 @@ function size(width: number | null, height: number | null) {
   return width === null && height === null ? 'Unknown' : (width ?? '?') + ' × ' + (height ?? '?')
 }
 
-function Details({ image }: { image: ImageRecord }) {
+export function Details({ image }: { image: ImageRecord }) {
   const fields = {
     URL: image.url, 'Original src': image.originalSrc, Source: image.sourceType,
     Filename: image.filename, Hostname: image.hostname, 'Estimated format (URL)': image.format,
@@ -15,7 +15,9 @@ function Details({ image }: { image: ImageRecord }) {
     'Rendered size (CSS px)': size(image.renderedWidth, image.renderedHeight),
     'Aspect ratio': image.ratio ?? 'Unknown', Orientation: image.orientation,
     Alt: image.alt, Title: image.title, Loading: image.loading, 'Load status': image.status,
-    Srcset: image.srcset, 'Inside picture': image.insidePicture ? 'Yes' : 'No',
+    Srcset: image.srcsetStatus === 'omitted' ? 'Omitted for privacy'
+      : image.srcsetStatus === 'oversized' ? 'Exceeds metadata limit' : image.srcset,
+    'Inside picture': image.insidePicture ? 'Yes' : 'No',
     'Document position': image.position, 'Metadata truncated': image.truncated ? 'Yes' : 'No',
   }
   return <dl className="space-y-1.5 border-t p-2 text-xs [overflow-wrap:anywhere]">
