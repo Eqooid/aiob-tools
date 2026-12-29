@@ -4,6 +4,7 @@ import { previewQueue } from './preview-queue'
 
 const url = 'https://cdn.example.test/photo'
 const png = '\x89PNG\r\n\x1a\n'
+const avif = '\0\0\0\x20ftypavif\0\0\0\0avifmif1miafMA1B'
 const fetchMock = vi.fn<typeof fetch>()
 const decode = vi.fn()
 const close = vi.fn()
@@ -84,11 +85,47 @@ it('aborts while waiting for headers and clears the deadline', async () => {
 
 it.each([
   ['IMAGE/PNG; charset=binary', png], ['image/jpeg', '\xff\xd8\xff'], ['image/gif', 'GIF89a'],
-  ['image/webp', 'RIFF1234WEBP'], ['image/avif', '\0\0\0\x18ftypavif'],
-])('checks the signature and decodes %s before downsampling', async (type, data) => {
+  ['image/webp', 'RIFF1234WEBP'], ['image/avif', avif],
+  ['image/avif', '\0\0\0\x18ftypavis\0\0\0\x01avismsf1'],
+  ['IMAGE/AVIF; charset=binary', avif + '\0\0\0\x08free'],
+])('checks the %s signature and downscales the mocked bitmap', async (type, data) => {
   fetchMock.mockResolvedValue(response(data, type, 'invalid'))
   expect((await load()).type).toBe('image/png')
+  expect(decode).toHaveBeenCalledOnce()
   expect(close).toHaveBeenCalledOnce()
+})
+
+it.each([
+  ['empty body', ''],
+  ['truncated box identifier', avif.slice(0, 7)],
+  ['missing minor version', '\0\0\0\x18ftypavif'],
+  ['partial minor version', avif.slice(0, 15)],
+  ['missing box identifier', avif.replace('ftyp', '\0\0\0\0')],
+  ['incorrect box identifier', avif.replace('ftyp', 'free')],
+  ['unsupported major brand with avif compatibility', avif.replace('ftypavif', 'ftypmif1')],
+  ['misplaced major brand', avif.replace('ftypavif', 'ftyp avif')],
+  ['embedded signature', 'unrelated text: ftypavif'],
+  ['undersized box', avif.replace('\x20', '\x0c')],
+  ['partial compatible brand', avif.replace('\x20', '\x1f')],
+  ['truncated box', avif.slice(0, -4)],
+  ['PNG', png], ['JPEG', '\xff\xd8\xff'], ['HTML', '<html>'], ['SVG', '<svg/>'],
+])('rejects an AVIF response before decoding: %s', async (_, data) => {
+  fetchMock.mockResolvedValue(response(data, 'image/avif'))
+  await expect(load()).rejects.toThrow()
+  expect(decode).not.toHaveBeenCalled()
+})
+
+it('isolates AVIF decoder failure without creating a preview URL', async () => {
+  fetchMock.mockResolvedValueOnce(response(avif, 'image/avif'))
+  decode.mockRejectedValueOnce(new Error())
+  const queue = previewQueue()
+  const listener = vi.fn()
+  queue.subscribe(url, listener)
+  await flush()
+  expect(decode).toHaveBeenCalledOnce()
+  expect(listener).toHaveBeenLastCalledWith('failed')
+  expect(create).not.toHaveBeenCalled()
+  queue.stop()
 })
 
 it.each([

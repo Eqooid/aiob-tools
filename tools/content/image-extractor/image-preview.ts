@@ -27,7 +27,11 @@ function matches(bytes: Uint8Array, type: string) {
     case 'image/jpeg': return header.startsWith('\xff\xd8\xff')
     case 'image/webp': return header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP'
     case 'image/gif': return /^GIF8[79]a/.test(header)
-    case 'image/avif': return /^ftypavi[fs]$/.test(header.slice(4))
+    case 'image/avif': {
+      if (bytes.length < 16 || !/^ftypavi[fs]$/.test(header.slice(4, 12))) return false
+      const boxSize = new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0)
+      return boxSize >= 16 && boxSize <= bytes.length && boxSize % 4 === 0
+    }
     default: return false
   }
 }
