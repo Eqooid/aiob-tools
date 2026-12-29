@@ -3,6 +3,8 @@ import { useState } from 'react'
 import type { ImageRecord } from './images'
 import type { SourceStatus } from './extract-images'
 import type { Session } from './session'
+import { ImageThumbnail } from './ImageThumbnail'
+import type { PreviewQueue } from './preview-queue'
 
 function size(width: number | null, height: number | null) {
   return width === null && height === null ? 'Unknown' : (width ?? '?') + ' × ' + (height ?? '?')
@@ -38,25 +40,31 @@ export function Details({ image }: { image: ImageRecord }) {
 
 const action = 'inline-flex size-7 shrink-0 items-center justify-center rounded hover:bg-background'
 
-export function ImageRow({ image, grid, checked, toggle, act }: {
+export function ImageRow({ image, grid, checked, toggle, act, queue }: {
+  queue?: PreviewQueue
   image: ImageRecord; grid: boolean; checked: boolean; toggle: () => void; act: Session['act']
 }) {
   const [expanded, setExpanded] = useState(false)
   const name = image.filename || image.hostname
   const intrinsic = size(image.naturalWidth, image.naturalHeight)
   return <li className={'min-w-0 bg-surface ' + (grid ? 'rounded-md border' : 'border-b')}>
-    {grid && <div className="flex h-16 flex-col items-center justify-center overflow-hidden bg-background text-xs">
-      <span className="max-w-full truncate font-medium" title="Intrinsic size">{intrinsic}</span>
-      <span className="text-muted-foreground">{image.orientation === 'Unknown' ? image.status : image.orientation}</span>
+    {grid && <div className="flex h-16 items-center justify-center gap-1 overflow-hidden bg-background text-xs">
+      {queue && <ImageThumbnail queue={queue} url={image.url} />}
+      <div className="flex min-w-0 flex-col items-center">
+        <span className="max-w-full truncate font-medium" title="Intrinsic size">{intrinsic}</span>
+        <span className="max-w-full truncate text-muted-foreground">{image.orientation === 'Unknown' ? image.status : image.orientation}</span>
+      </div>
     </div>}
     <div className={'flex items-center gap-1 px-1.5 py-2 ' + (grid ? 'flex-wrap' : '')}>
       <input type="checkbox" className="mx-1 size-4 shrink-0" checked={checked}
         aria-label={'Select image ' + image.position} onChange={toggle} />
+      {!grid && queue && <ImageThumbnail queue={queue} url={image.url} />}
       <div className={'min-w-0 flex-1 ' + (grid ? 'order-first basis-full px-1' : '')}>
         <p dir="auto" className="truncate font-medium" title={name}>{name}</p>
         <p className="truncate text-xs text-muted-foreground" title="Intrinsic size and URL-based format estimate">
-          {!grid && intrinsic + ' · '}{image.format} · {image.hostname}
+          {!grid && intrinsic + ' · '}{image.format}{(!queue || grid) && ' · ' + image.hostname}
         </p>
+        {queue && !grid && <p className="truncate text-xs text-muted-foreground" title={image.hostname}>{image.hostname}</p>}
       </div>
       <div className="ml-auto flex">
         <button className={action} aria-label={'Copy URL for image ' + image.position} title="Copy URL"

@@ -4,7 +4,7 @@
 
 - Image Extractor now keeps the browser-selected image when its original `src` is malformed, unsupported, oversized or contains credentials. The unsafe value is omitted before extraction results leave the page.
 - Image Extractor now omits unsafe, ambiguous or oversized `srcset` metadata before it reaches the panel or CSV. Valid primary image URLs remain available.
-- Added Image Extractor to the Side Panel with local image metadata, list and grid views, filters, selection and TXT or CSV export. Inline previews stay off to avoid extra requests.
+- Added Image Extractor to the Side Panel with local image metadata, list and grid views, filters, selection and TXT or CSV export. Optional thumbnails contact eligible image hosts only after opt-in for the current snapshot.
 - Fixed failed Side Panel opens switching tools and delayed popup requests overriding manual selections.
 - Replaced Side Panel tabs with a searchable, keyboard-accessible tool selector and added window-specific popup navigation.
 - Added Link Extractor to the Side Panel with local filtering, duplicate hiding, selection, copying and TXT or CSV export.

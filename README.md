@@ -47,7 +47,13 @@ Details show browser-reported intrinsic dimensions (possibly density-corrected),
 
 List and Grid share selection. **Select all** includes matches beyond the rendered batch. Filtering drops hidden selections. Copy or export **All** (including duplicates), **Filtered** or **Selected** in document order. TXT and clipboard use one URL per line. UTF-8 CSV includes metadata and protects possible spreadsheet formulas. Review signed URLs and metadata before sharing.
 
-Both views use metadata only. The extension cannot verify the network destination of arbitrary hostnames before contacting them, so there are no inline preview requests or caches. **Open in new tab** explicitly navigates a background tab. The browser may send credentials, follow redirects or download a file.
+Both views start with metadata only. **Show thumbnails** lets the panel contact image hosts for rows in or near view. Hosts may see your IP address, the requested path and browser-generated information. Search and filters keep this choice for the current snapshot. Turning it off, hiding or closing the panel, leaving the tool, changing page context, clearing results or starting extraction stops requests and releases previews. The choice is never saved.
+
+Previews use only the selected HTTPS URL, without its fragment. Credentials, queries (even a bare `?`), IP literals, single-label names and known local suffixes are blocked. Private DNS or DNS rebinding can still direct a hostname to a private address. Requests use CORS without credentials, referrers, redirects or HTTP caching. Host policies, authentication, browser restrictions or invalid responses can prevent previews. **Open in new tab** separately navigates a background tab and may send credentials, follow redirects or download a file.
+
+Up to four loads run at once. Each response is limited to 5 MiB while streaming and 10 seconds through the end of the body. PNG, JPEG, WebP, GIF and AVIF must pass MIME, signature and browser decoding checks. Decoding may temporarily use much more memory than the file size. Only a static thumbnail up to 112 pixels per side is retained for nearby rows. Duplicate rows share it. Scrolling back can reload released images. Failures are never retried automatically during that activation.
+
+To check in Chrome and Edge, inspect the Side Panel Network tab while extracting a page with repeated images, a CORS-enabled raster, a query URL and a broken image. Verify no preview traffic until opt-in, then check request headers, fallbacks and the four-load limit under throttling. Scroll, filter, copy and export CSV. Confirm the original URLs remain unchanged. Disable previews during loading, then check that refreshing, switching tabs or switching tools also stops loading and resets the checkbox.
 
 Limits are 100,000 DOM nodes, 5,000 inspected images, 2,000 returned occurrences and 2 MiB of serialized data. Partial totals cover captured results only. URLs over 8,192 UTF-16 units are skipped. Alt, title and loading are capped at 500 units each with truncation flagged. A `srcset` over 2,048 units is discarded in full before candidate validation. Results stay in memory and render in batches of 60.
 
@@ -360,7 +366,7 @@ To retain a draft across navigation, add the tool's stable ID and state shape to
 
 Published v0.1.0 requests only `storage`. The unreleased build also requests `sidePanel`, `activeTab` and `scripting` as described above. WXT saves favorite tool IDs under `local:favoriteToolIds` and the selected appearance under `local:themePreference` in local extension storage. Both preferences survive restarts and normal updates in the same browser profile. Open pages observe changes automatically. There is no cloud sync. Clearing extension data or uninstalling the extension can remove both preferences.
 
-Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, persistent content scripts, extension service worker, analytics or external requests.
+Search queries, workspace contents, generated values and clipboard data are never saved by the extension. It opens its packaged dashboard with the tabs API and has no host permissions, persistent content scripts, extension service worker or analytics. Optional Image Extractor thumbnails can send requests directly to image hosts as described above.
 
 WXT adds a worker, localhost access, development CSP settings and the tabs permission for local reloading in development. Use the production directory for permission checks.
 

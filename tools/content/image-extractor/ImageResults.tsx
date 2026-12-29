@@ -5,6 +5,7 @@ import { limits } from './extract-images'
 import { defaults, filterImages, scoped, select, type Filters, type Results } from './images'
 import { control, ImageFilters } from './ImageFilters'
 import { ImageRow } from './ImageRow'
+import { useImagePreviews } from './ImageThumbnail'
 import type { Session } from './session'
 
 export function ImageResults({ results, session, message, failed }: {
@@ -12,6 +13,7 @@ export function ImageResults({ results, session, message, failed }: {
 }) {
   const { images, unique, partial, skipped } = results
   const [grid, setGrid] = useState(false)
+  const previews = useImagePreviews(results)
   const [filters, setFilters] = useState(defaults)
   const [ids, setIds] = useState(new Set<number>())
   const [count, setCount] = useState(limits.batch)
@@ -54,6 +56,14 @@ export function ImageResults({ results, session, message, failed }: {
     </div>
     {!!images.length && <>
       <ImageFilters {...{ images, filters, change, grid, setGrid }} />
+      <div className="space-y-1">
+        <label className="flex w-fit items-center gap-1.5">
+          <input type="checkbox" checked={!!previews.queue} aria-describedby="thumbnail-privacy"
+            onChange={event => previews.toggle(event.target.checked)} />
+          Show thumbnails
+        </label>
+        <p id="thumbnail-privacy" className="text-muted-foreground">Loading thumbnails may send requests to image hosts.</p>
+      </div>
       <div className="sticky top-0 z-10 space-y-2 border-y bg-background py-2">
         <div className="flex flex-wrap items-center justify-between gap-1 px-1">
           <label className="flex items-center gap-2">
@@ -78,10 +88,10 @@ export function ImageResults({ results, session, message, failed }: {
         <p role="status" className={'empty:sr-only ' + (failed ? 'text-error' : 'text-success')}>{message}</p>
       </div>
       {!total ? <p role="status">No images match your filters.</p> :
-        <p className="text-muted-foreground">Formats estimated from URLs. Previews unavailable for privacy. Opening a tab contacts the host.</p>}
+        <p className="text-muted-foreground">Formats estimated from URLs. Opening a tab contacts the host.</p>}
       {total > count && <p className="text-muted-foreground">Showing {count} of {total} results</p>}
       <ol className={'text-[13px] [&_:focus]:scroll-mt-28 ' + (grid ? 'grid grid-cols-[repeat(auto-fill,minmax(min(132px,100%),1fr))] items-start gap-2' : '')}>
-        {visible.slice(0, count).map(image => <ImageRow key={image.position} image={image} grid={grid}
+        {visible.slice(0, count).map(image => <ImageRow key={image.position} image={image} grid={grid} queue={previews.queue}
           checked={ids.has(image.position)} toggle={() => toggle(image.position)} act={session.act} />)}
       </ol>
       {count < total && <Button variant="secondary" className="w-full" onClick={() => setCount(count + limits.batch)}>
